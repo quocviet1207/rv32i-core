@@ -52,7 +52,26 @@ async def test_reset_beats_enable(dut):
     check(dut, 0, "reset with en=1")
 
 
-# TODO(viet): test_hold - count to some nonzero value, drop en, check it holds.
+@cocotb.test()
+async def test_hold(dut):
+    await start(dut)
+    # enable counting
+    dut.en.value = 1
+    # let 5 clock cycles pass
+    await tick(dut,5)
+    check(dut,5, "before hold")
+
+    # set en to 0 --> hold count
+    dut.en.value = 0
+    # wait for 10 tick
+    await tick(dut,10)
+    # check if count is still 5
+    check(dut,5, "after hold")
+    for _ in range(10):
+        await tick(dut,1)
+        check (dut,5, "still hold during loop")
+
+
 # TODO(viet): test_wrap - reach the maximum value, check the next count is 0.
 #             Use len(dut.count) for the width instead of hardcoding 255.
 
