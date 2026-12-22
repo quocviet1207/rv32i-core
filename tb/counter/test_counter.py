@@ -74,7 +74,22 @@ async def test_hold(dut):
 
 # TODO(viet): test_wrap - reach the maximum value, check the next count is 0.
 #             Use len(dut.count) for the width instead of hardcoding 255.
+@cocotb.test()
+async def test_wrap(dut):
+    await start(dut)
+    dut.en.value = 1 # enable counting
 
+    width = len(dut.count) # expecting 8
+    max_count = (1 << width) - 1
+    for i in range(max_count):
+        check(dut,i,"compare counter and cycle")
+        await tick(dut,1)
+        
+
+    check(dut,max_count,"equals to 255/max_count?")
+    await tick(dut,1)
+    check(dut,0,"next count now 0")
+    
 
 @cocotb.test()
 async def test_random_vs_model(dut):
