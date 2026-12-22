@@ -15,8 +15,12 @@ module counter #(
 );
 
   always_ff @(posedge clk) begin
-    // TODO(viet): replace this placeholder with rules 1-4.
-    count <= '0;
+    if (rst == 0 && en ==1) begin
+    	count <= count + 1;
+    end
+    else if (rst == 1) begin
+    	count <= '0;
+    end
   end
 
 endmodule
