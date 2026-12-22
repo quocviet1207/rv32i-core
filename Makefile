@@ -1,4 +1,7 @@
-# Run from the repo root with the venv active:  source .venv/bin/activate
+# Run from the repo root. The project's venv is used automatically, so there is
+# no need to activate it first.
+export PATH := $(CURDIR)/.venv/bin:$(PATH)
+
 M     ?= counter
 SIM   ?= verilator
 WAVES ?= 0
