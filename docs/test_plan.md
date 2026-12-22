@@ -14,6 +14,6 @@
 
 | Mutant | counts_up | reset_beats_enable | hold | wrap | random |
 |--------|-----------|--------------------|------|------|--------|
-| A: ignore en (always count) | | | | | |
-| B: en has priority over rst | | | | | |
-| C: saturate at maximum instead of wrapping | | | | | |
+| A: ignore en (always count) | missed | missed | caught | missed | caught |
+| B: en has priority over rst | missed | caught | missed | missed | caught |
+| C: saturate at maximum instead of wrapping | missed | missed | missed | caught | missed |
