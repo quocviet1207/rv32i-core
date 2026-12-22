@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+sim_build/
+results.xml
+*.vcd
+*.fst
+coverage.dat
+*.o
+*.elf
+*.bin
+*.hex
+*.dis

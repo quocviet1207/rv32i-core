@@ -1,1 +1,20 @@
 # rv32i-core
+
+A 5-stage pipelined RV32I core in SystemVerilog with a cocotb verification environment. Work in progress.
+
+## Quick start (Ubuntu 24.04 / WSL2)
+
+    bash scripts/install_tools.sh
+    source .venv/bin/activate
+    make check
+    make test M=counter
+
+## Layout
+
+| Path | Contents |
+|------|----------|
+| rtl/ | Synthesizable SystemVerilog |
+| tb/ | cocotb tests, one directory per module |
+| sw/ | Assembly and C programs for the core |
+| fpga/ | Tang Nano 20K build |
+| docs/ | Test plan and bug log |

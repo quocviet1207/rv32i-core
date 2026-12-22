@@ -1,0 +1,44 @@
+# Run from the repo root with the venv active:  source .venv/bin/activate
+M     ?= counter
+SIM   ?= verilator
+WAVES ?= 0
+TESTS := $(notdir $(patsubst %/Makefile,%,$(wildcard tb/*/Makefile)))
+
+.PHONY: help check test test-all lint waves clean save
+help:
+	@echo "make check             verify every tool is installed"
+	@echo "make test M=counter    run one module's tests (SIM=icarus, WAVES=1 optional)"
+	@echo "make test-all          run every module's tests"
+	@echo "make lint              strict Verilator lint on all RTL"
+	@echo "make waves M=counter   run with waves and open GTKWave (Verilator)"
+	@echo "make save m='message'  git add, commit and push"
+	@echo "make clean             remove build output"
+
+check:
+	@bash scripts/check_tools.sh
+
+test:
+	$(MAKE) -C tb/$(M) sim SIM=$(SIM) WAVES=$(WAVES)
+
+test-all:
+	@set -e; for t in $(TESTS); do $(MAKE) test M=$$t; done
+
+lint:
+	@set -e; for f in $(wildcard rtl/*.sv); do \
+	  echo "lint $$f"; \
+	  verilator --lint-only -Wall -Irtl --top-module $$(basename $$f .sv) $$f; \
+	done
+
+# The leading '-' opens the waves even when a test fails, which is when you want them.
+waves:
+	-$(MAKE) test M=$(M) SIM=verilator WAVES=1
+	gtkwave tb/$(M)/dump.fst
+
+clean:
+	rm -rf tb/*/sim_build tb/*/results.xml tb/*/*.fst tb/*/*.vcd tb/*/__pycache__
+
+save:
+	@test -n "$(m)" || { echo "usage: make save m='what changed'"; exit 1; }
+	git add -A
+	git diff --cached --quiet || git commit -m "$(m)"
+	git push

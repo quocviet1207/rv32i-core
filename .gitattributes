@@ -1,0 +1,2 @@
+# Force LF everywhere: CRLF from Windows editors breaks shell scripts and Makefiles.
+* text=auto eol=lf
