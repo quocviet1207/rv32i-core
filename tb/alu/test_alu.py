@@ -42,13 +42,38 @@ async def test_add(dut):
     await check_op(dut, ADD, 0xFFFF_FFFF, 1, 0, "carry out is dropped")
     await check_op(dut, ADD, 5, -3, 2, "negative operand")
 
-
-# TODO(viet): one test per row A2-A7 of docs/test_plan.md.
 @cocotb.test()
 async def test_sub(dut):
     await check_op(dut, SUB, 4, 1, 3, "simple sub")
     await check_op(dut, SUB, 2, 5, -3, "negative result")
     await check_op(dut, SUB, 5, -3, 8, "negative operand")
     await check_op(dut, SUB, 1, 1, 0, "equal operand")
+    
+@cocotb.test()
+async def test_and(dut):
+    await check_op(dut, AND, 0, 1, 0, "0 AND 1 = 0")
+    await check_op(dut, AND, 0, 0, 0, "0 AND 0 = 0")
+    await check_op(dut, AND, 1, 0, 0, "1 AND 0 = 0")
+    await check_op(dut, AND, 1, 1, 1, "1 AND 1 = 1")
+    await check_op(dut, AND, 0x3, 0xC, 0, "0011 AND 1100 = 0")
+    await check_op(dut, AND, 0x5, 0xD, 0x5, "0101 AND 1101 = 0101")
+    
+@cocotb.test()
+async def test_or(dut):
+    await check_op(dut, OR, 0, 1, 1, "0 OR 1 = 1")
+    await check_op(dut, OR, 0, 0, 0, "0 OR 0 = 0")
+    await check_op(dut, OR, 1, 0, 1, "1 OR 0 = 1")
+    await check_op(dut, OR, 1, 1, 1, "1 OR 1 = 1")
+    await check_op(dut, OR, 0x3, 0xC, 0xF, "0011 OR 1100 = 1111")
+    await check_op(dut, OR, 0x5, 0xD, 0xD, "0101 OR 1101 = 1101")
+    
+@cocotb.test()
+async def test_xor(dut):
+    await check_op(dut, XOR, 0, 1, 1, "0 XOR 1 = 1")
+    await check_op(dut, XOR, 0, 0, 0, "0 XOR 0 = 0")
+    await check_op(dut, XOR, 1, 0, 1, "1 XOR 0 = 1")
+    await check_op(dut, XOR, 1, 1, 0, "1 XOR 1 = 0")
+    await check_op(dut, XOR, 0x3, 0xC, 0xF, "0011 XOR 1100 = 1111")
+    await check_op(dut, XOR, 0x5, 0xD, 0x8, "0101 OR 1101 = 1000")
     
 # TODO(viet): test_random_vs_model (row A8), after the directed tests pass.
