@@ -17,3 +17,16 @@
 | A: ignore en (always count) | missed | missed | caught | missed | caught |
 | B: en has priority over rst | missed | caught | missed | missed | caught |
 | C: saturate at maximum instead of wrapping | missed | missed | missed | caught | missed |
+
+## alu
+
+| ID | Feature | What could go wrong | Stimulus | Checker | Test |
+|----|---------|---------------------|----------|---------|------|
+| A1 | ADD | Wrong carry, overflow not wrapped | 2+3, 0xFFFFFFFF+1, 5+(-3) | Hand-computed result | test_add |
+| A2 | SUB | TODO | TODO | TODO | test_sub |
+| A3 | AND, OR, XOR | TODO | TODO | TODO | test_logic |
+| A4 | SLL, SRL | TODO | TODO | TODO | test_shift_logical |
+| A5 | SRA | TODO | TODO | TODO | test_sra |
+| A6 | SLT | TODO | TODO | TODO | test_slt |
+| A7 | SLTU | TODO | TODO | TODO | test_sltu |
+| A8 | Any op, any operands | Unexpected interaction | Random op, a, b | Reference model | test_random_vs_model |
