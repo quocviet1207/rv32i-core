@@ -5,6 +5,7 @@ for the logic to settle, then read the output.
 """
 
 import cocotb
+import random
 from cocotb.triggers import Timer
 
 MASK = 0xFFFF_FFFF
@@ -111,4 +112,36 @@ async def test_sltu(dut):
     await check_op(dut, SLTU, 5, 5, 0, "equal is not less than")
     
 
-# TODO(viet): test_random_vs_model (row A8), after the directed tests pass.
+def to_signed(x):
+    """Read a 32-bit value as a signed number."""
+    return x - (1 << 32) if x & 0x8000_0000 else x
+
+
+def alu_model(op, a, b):
+    """What the ALU should do, written from the RISC-V spec."""
+    shamt = b % 32
+    if op == ADD:  return a + b
+    if op == SUB:  return a - b
+    if op == SRA:  return to_signed(a) >> shamt
+    if op == SLT:  return int(to_signed(a) < to_signed(b))
+    
+    if op == AND:  return a & b
+    if op == OR:   return a | b
+    if op == XOR:  return a ^ b
+    if op == SLL:  return a << shamt
+    if op == SRL:  return a >> shamt
+    
+    if op == SLTU:  return int(a < b)
+    
+    raise ValueError(f"unknown op {op}")
+
+
+@cocotb.test()
+async def test_random_vs_model(dut):
+    ops = [ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND]
+    corners = [0, 1, 0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF]
+    for i in range(5000):
+        op = random.choice(ops)
+        a = random.choice(corners + [random.getrandbits(32)])
+        b = random.choice(corners + [random.getrandbits(32)])
+        await check_op(dut, op, a, b, alu_model(op, a, b), f"random {i} op={op:04b}")
