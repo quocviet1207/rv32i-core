@@ -91,4 +91,24 @@ async def test_srl(dut):
     await check_op(dut, SRL, 0xFFFF_FFFF, 12, 0x000F_FFFF, "shifting right")
     await check_op(dut, SRL, 2, 33, 1, "shift by 33 acts like 1")
     
+
+@cocotb.test()
+async def test_sra(dut):
+    await check_op(dut, SRA, 0x8000_0000, 4, 0xF800_0000, "negative fills with 1s")
+    await check_op(dut, SRA, 0x4000_0000, 4, 0x0400_0000, "positive fills with 0s")
+    await check_op(dut, SRA, 0x8000_0000, 33, 0xC000_0000, "shift by 33 acts like 1")
+
+@cocotb.test()
+async def test_slt(dut):
+    await check_op(dut, SLT, 0xFFFF_FFFF, 1, 1, "-1 < 1")
+    await check_op(dut, SLT, 1, 0xFFFF_FFFF, 0, "1 < -1")
+    await check_op(dut, SLT, 5, 5, 0, "equal is not less than")
+    
+@cocotb.test()
+async def test_sltu(dut):
+    await check_op(dut, SLTU, 0xFFFF_FFFF, 1, 0, "max unsigned < 1")
+    await check_op(dut, SLTU, 1, 0xFFFF_FFFF, 1, "1 < max unsigned")
+    await check_op(dut, SLTU, 5, 5, 0, "equal is not less than")
+    
+
 # TODO(viet): test_random_vs_model (row A8), after the directed tests pass.
