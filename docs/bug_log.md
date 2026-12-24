@@ -11,3 +11,10 @@ Only real bugs, newest first. Deliberately injected bugs go in test_plan.md.
 - Fix: commit
 - Why it wasn't caught earlier / test added:
 -->
+## BUG-001: ALU shifts used all 32 bits of the shift amount
+- Date / commit: 2026-12-24
+- Found by: test_sll, "shift by 33 acts like 1"
+- Symptom: 1 << 33 gave 0x00000000, expected 0x00000002
+- Root cause: ___
+- Fix: ___
+- Why it wasn't caught earlier / test added: ___
