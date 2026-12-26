@@ -12,10 +12,10 @@ module regfile (
 logic [31:0] regs [0:31];  // 32 entries, 32 bits each
 
 always_ff @(posedge clk) begin 
-  //if (wr_en) begin
+  if (wr_en) begin
   	if (wr_addr != 0) 
   		regs[wr_addr] <= wr_data;  // write on the clock edge
-  //end 
+  end 
 end
 
 assign rs1_data = (rs1_addr == 0) ? 0 : regs[rs1_addr];
