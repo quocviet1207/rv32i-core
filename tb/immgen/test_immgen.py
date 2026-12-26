@@ -7,6 +7,7 @@ so the expected values do not depend on our own reading of the bit layouts.
 """
 
 import cocotb
+import random
 from cocotb.triggers import Timer
 
 MASK = 0xFFFF_FFFF
@@ -65,4 +66,13 @@ async def test_j_type(dut):
     await check_imm(dut, 0x8000_00EF, -1048576, "jal x1, -1048576")
 
 
-# TODO(viet): test_random_i (row I6), after the directed tests pass.
+@cocotb.test()
+async def test_random_i(dut):
+    for i in range(2000):
+        imm = random.randint(-2048, 2047)      # smallest and largest I-type constant
+        rs1 = random.randrange(32)
+        rd = random.randrange(32)
+        funct3 = random.randrange(8)
+        opcode = random.choice([0b0010011, 0b0000011, 0b1100111])
+        instr = (imm & 0xFFF) << 20 | rs1 << 15 | funct3 << 12 | rd << 7 | opcode
+        await check_imm(dut, instr, imm, f"random I-type imm={imm}")
