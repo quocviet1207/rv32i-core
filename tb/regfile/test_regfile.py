@@ -92,7 +92,7 @@ async def test_random_vs_model(dut):
         data = random.getrandbits(32)
         await write(dut, addr, data, wr_en)
 
-        # your part: update the model the way the spec says
+        # a write only counts when enabled, and never to x0
         if (wr_en) and (addr != 0):
             model[addr] = data
         

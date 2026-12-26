@@ -72,8 +72,6 @@ async def test_hold(dut):
         check (dut,5, "still hold during loop")
 
 
-# TODO(viet): test_wrap - reach the maximum value, check the next count is 0.
-#             Use len(dut.count) for the width instead of hardcoding 255.
 @cocotb.test()
 async def test_wrap(dut):
     await start(dut)

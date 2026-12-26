@@ -75,7 +75,7 @@ async def test_xor(dut):
     await check_op(dut, XOR, 1, 0, 1, "1 XOR 0 = 1")
     await check_op(dut, XOR, 1, 1, 0, "1 XOR 1 = 0")
     await check_op(dut, XOR, 0x3, 0xC, 0xF, "0011 XOR 1100 = 1111")
-    await check_op(dut, XOR, 0x5, 0xD, 0x8, "0101 OR 1101 = 1000")
+    await check_op(dut, XOR, 0x5, 0xD, 0x8, "0101 XOR 1101 = 1000")
     
 @cocotb.test()
 async def test_sll(dut):
@@ -88,7 +88,7 @@ async def test_sll(dut):
 @cocotb.test()
 async def test_srl(dut):
     await check_op(dut, SRL, 0xF, 1, 0x7, "1111 >> 1 = 0111")
-    await check_op(dut, SRL, 133, 8, 0, "10000101 >> 8 = 256")
+    await check_op(dut, SRL, 133, 8, 0, "10000101 >> 8 = 0")
     await check_op(dut, SRL, 0xFFFF_FFFF, 12, 0x000F_FFFF, "shifting right")
     await check_op(dut, SRL, 2, 33, 1, "shift by 33 acts like 1")
     
