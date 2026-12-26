@@ -79,5 +79,24 @@ async def test_all_regs(dut):
         await check_read(dut, i, i * 0x0101_0101, other, other * 0x0101_0101, "all registers")
 
 
-# TODO(viet): test_all_regs     (row R4)
-# TODO(viet): test_random_vs_model (row R5), after the directed tests pass.
+@cocotb.test()
+async def test_random_vs_model(dut):
+    await start(dut)
+    model = [0] * 32
+    for i in range(1, 32):              # give every register a known value
+        await write(dut, i, 0)
+
+    for cycle in range(5000):
+        wr_en = random.randint(0, 1)
+        addr = random.randrange(32)     # 0 to 31
+        data = random.getrandbits(32)
+        await write(dut, addr, data, wr_en)
+
+        # your part: update the model the way the spec says
+        if (wr_en) and (addr != 0):
+            model[addr] = data
+        
+
+        r1 = random.choice([addr, random.randrange(32)])
+        r2 = random.choice([addr, random.randrange(32)])
+        await check_read(dut, r1, model[r1], r2, model[r2], f"cycle {cycle}")
