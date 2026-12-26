@@ -40,3 +40,16 @@
 | R3 | No write when wr_en=0 | wr_en ignored, so every cycle writes | Write x5, then drive new data to x5 with wr_en=0 | x5 keeps the old value | test_wr_en_low |
 | R4 | 31 separate registers, two independent ports | Two registers share storage, port 2 uses the port 1 address | Write a different value to each of x1-x31, then read them all back, a different register on each port | Each register has its own value | test_all_regs |
 | R5 | Any mix of writes and reads | Unexpected interaction | Random wr_en, wr_addr, wr_data, rs1_addr, rs2_addr | Reference model (a Python list) | test_random_vs_model |
+
+## immgen
+
+Instruction words in I1-I5 come from the RISC-V assembler.
+
+| ID | Feature | What could go wrong | Stimulus | Checker | Test |
+|----|---------|---------------------|----------|---------|------|
+| I1 | I-type (addi, loads, jalr) | No sign extension, an opcode missing | 5, -1, 2047, -2048, one load, one jalr | Assembler's immediate | test_i_type |
+| I2 | S-type (stores) | Two halves joined in the wrong order | 8, -4, 2047, -2048 | Assembler's immediate | test_s_type |
+| I3 | B-type (branches) | Bits 11 and 12 swapped, bit 0 not 0 | 8, -4, 2048, 4094, -4096 | Assembler's immediate | test_b_type |
+| I4 | U-type (lui, auipc) | Sign-extended or placed in the low bits | 0x12345, 0xFFFFF, 0x80000 | Value in the upper 20 bits, low 12 bits 0 | test_u_type |
+| I5 | J-type (jal) | Scrambled bit order, bit 0 not 0 | 8, -4, 2048, 1048574, -1048576 | Assembler's immediate | test_j_type |
+| I6 | Any I-type immediate | Register fields leak into the immediate | Random immediate, rd, rs1 and funct3 | The immediate that was encoded | test_random_i |
