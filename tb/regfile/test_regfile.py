@@ -62,6 +62,22 @@ async def test_x0(dut):
     await write(dut, 0, 0xFFFF_FFFF)
     await check_read(dut, 0, 0, 0, 0, "x0 stays 0")
     
-# TODO(viet): test_we_low       (row R3)
+@cocotb.test()
+async def test_wr_en_low(dut):
+    await start(dut)
+    await write(dut, 5, 0xAAAA_AAAA)
+    await write(dut, 5, 0xBBBB_BBBB, wr_en=0)
+    await check_read(dut, 5, 0xAAAA_AAAA, 5, 0xAAAA_AAAA, "write disabled")
+
+@cocotb.test()
+async def test_all_regs(dut):
+    await start(dut)
+    for i in range(1, 32):          # x1 to x31
+        await write(dut, i, i * 0x0101_0101)
+    for i in range(1, 32):
+        other = 32 - i                   # a different register on port 2
+        await check_read(dut, i, i * 0x0101_0101, other, other * 0x0101_0101, "all registers")
+
+
 # TODO(viet): test_all_regs     (row R4)
 # TODO(viet): test_random_vs_model (row R5), after the directed tests pass.
