@@ -30,3 +30,13 @@
 | A6 | SLT | Compared as unsigned, equal counted as less | -1 vs 1, 1 vs -1, 5 vs 5 | 1, 0, 0 | test_slt |
 | A7 | SLTU | Compared as signed, equal counted as less | 0xFFFFFFFF vs 1, 1 vs 0xFFFFFFFF, 5 vs 5 | 0, 1, 0 | test_sltu |
 | A8 | Any op, any operands | Unexpected interaction | 5000 random ops, operands biased toward 0, 1, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF | Reference model | test_random_vs_model |
+
+## regfile
+
+| ID | Feature | What could go wrong | Stimulus | Checker | Test |
+|----|---------|---------------------|----------|---------|------|
+| R1 | Write, then read back | Data lost, wrong register read | Write x5, read it on both ports | Same value on both ports | test_write_read |
+| R2 | x0 is always 0 | TODO | Write a nonzero value to x0, read it on both ports | 0 on both ports | test_x0 |
+| R3 | No write when wr_en=0 | TODO | Write x5, then drive new data to x5 with wr_en=0 | x5 keeps the old value | test_we_low |
+| R4 | 31 separate registers, two independent ports | TODO | Write a different value to each of x1-x31, then read them all back, a different register on each port | Each register has its own value | test_all_regs |
+| R5 | Any mix of writes and reads | Unexpected interaction | Random wr_en, wr_addr, wr_data, rs1_addr, rs2_addr | Reference model (a Python list) | test_random_vs_model |

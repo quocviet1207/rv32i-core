@@ -18,3 +18,7 @@ A 5-stage pipelined RV32I core in SystemVerilog with a cocotb verification envir
 | sw/ | Assembly and C programs for the core |
 | fpga/ | Tang Nano 20K build |
 | docs/ | Test plan and bug log |
+
+## How this was built
+
+I wrote the RTL and most of the directed tests, working with Claude (an AI assistant) as a mentor. Claude set up the build tooling and testbench scaffolding, drafted much of the test plan, explained concepts, suggested code patterns and reviewed my work.
