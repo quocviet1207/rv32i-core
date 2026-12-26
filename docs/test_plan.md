@@ -36,7 +36,7 @@
 | ID | Feature | What could go wrong | Stimulus | Checker | Test |
 |----|---------|---------------------|----------|---------|------|
 | R1 | Write, then read back | Data lost, wrong register read | Write x5, read it on both ports | Same value on both ports | test_write_read |
-| R2 | x0 is always 0 | TODO | Write a nonzero value to x0, read it on both ports | 0 on both ports | test_x0 |
-| R3 | No write when wr_en=0 | TODO | Write x5, then drive new data to x5 with wr_en=0 | x5 keeps the old value | test_we_low |
-| R4 | 31 separate registers, two independent ports | TODO | Write a different value to each of x1-x31, then read them all back, a different register on each port | Each register has its own value | test_all_regs |
+| R2 | x0 is always 0 | A write to x0 is stored and read back, or x0 is unknown before any write | Write a nonzero value to x0, read it on both ports | 0 on both ports | test_x0 |
+| R3 | No write when wr_en=0 | wr_en ignored, so every cycle writes | Write x5, then drive new data to x5 with wr_en=0 | x5 keeps the old value | test_wr_en_low |
+| R4 | 31 separate registers, two independent ports | Two registers share storage, port 2 uses the port 1 address | Write a different value to each of x1-x31, then read them all back, a different register on each port | Each register has its own value | test_all_regs |
 | R5 | Any mix of writes and reads | Unexpected interaction | Random wr_en, wr_addr, wr_data, rs1_addr, rs2_addr | Reference model (a Python list) | test_random_vs_model |
