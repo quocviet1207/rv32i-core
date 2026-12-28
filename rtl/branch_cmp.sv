@@ -13,7 +13,6 @@ module branch_cmp (
       3'b101:  taken = ($signed(rs1_data) >= $signed(rs2_data));   // bge
       3'b110:  taken = (rs1_data < rs2_data);   // bltu - less than unsigned
       3'b111:  taken = (rs1_data >= rs2_data);   // bgeu
-      // five more lines
       default: taken = 1'b0;
     endcase
   end

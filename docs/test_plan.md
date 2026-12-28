@@ -77,3 +77,12 @@ Instruction words come from the RISC-V assembler. Signals that do not matter for
 | C2 | blt, bge | Compared as unsigned, equal values handled wrongly | Mixed signs, equal, most negative and most positive | Expected values | test_blt_bge |
 | C3 | bltu, bgeu | Compared as signed, equal values handled wrongly | Same pairs as C2 | Expected values | test_bltu_bgeu |
 | C4 | All branches | Bugs the directed pairs miss | Random values, often equal | Python model | test_random |
+
+## pc_logic
+
+| ID | Feature | What could go wrong | Stimulus | Checker | Test |
+|----|---------|---------------------|----------|---------|------|
+| N1 | Normal instructions | taken used without branch, so an add jumps | taken 0 and 1 with branch 0 | PC + 4 | test_normal |
+| N2 | Branches | Jumps when not taken, backward offset wrong | Not taken, taken forward and backward | PC + 4 or PC + imm | test_branch |
+| N3 | jal | Wrong target | Forward and backward | PC + imm | test_jal |
+| N4 | jalr | PC + imm used, lowest bit not cleared | Even and odd target | ALU result with bit 0 cleared | test_jalr |
