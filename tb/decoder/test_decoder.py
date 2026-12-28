@@ -109,7 +109,6 @@ async def test_unknown_opcode(dut):
                          mem_write=0, branch=0, jump=0)
 
 
-# TODO(viet): test_jump (jal, jalr), row D7.
 @cocotb.test()
 async def test_jump(dut):
     await check_ctrl(dut, "jal x1, 2048", 0x0010_00EF, reg_write=1, mem_read=0,
@@ -117,3 +116,13 @@ async def test_jump(dut):
     await check_ctrl(dut, "jalr x1, 8(x2)", 0x0081_00E7, reg_write=1, mem_read=0,
                      mem_write=0, wb_sel=WB_PC4, branch=0, jump=1,
                      alu_src=1, alu_op=ADD)
+                     
+
+@cocotb.test()
+async def test_upper(dut):
+    await check_ctrl(dut, "lui x1, 0x12345", 0x1234_50B7, reg_write=1, alu_src=1,
+                     alu_a_sel=2, mem_read=0, mem_write=0, wb_sel=WB_ALU,
+                     branch=0, jump=0, alu_op=ADD)
+    await check_ctrl(dut, "auipc x1, 0x1", 0x0000_1097, reg_write=1, alu_src=1,
+                     alu_a_sel=1, mem_read=0, mem_write=0, wb_sel=WB_ALU,
+                     branch=0, jump=0, alu_op=ADD)

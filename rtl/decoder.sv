@@ -4,6 +4,7 @@ module decoder (
     /* verilator lint_on UNUSEDSIGNAL */
     output logic        reg_write,
     output logic        alu_src,
+    output logic [1:0]  alu_a_sel,   // 0 = rs1, 1 = PC, 2 = zero
     output logic        mem_read,
     output logic        mem_write,
     output logic [1:0]  wb_sel,    // 0 = ALU, 1 = memory, 2 = PC + 4
@@ -22,6 +23,7 @@ module decoder (
     branch    = 1'b0;
     jump      = 1'b0;
     alu_op    = 4'b0;
+    alu_a_sel = 2'd0;
     
 
     case (instr[6:0])
@@ -74,7 +76,19 @@ module decoder (
 	  jump = 1'b1;
 	  alu_src   = 1'b1;
 	end
+	// lui
+      7'b0110111: begin
+      	  reg_write = 1'b1;
+	  alu_src   = 1'b1;      // b: rs2 (0) or the immediate (1)?
+	  alu_a_sel = 2'd2;   // a: 0 = rs1, 1 = PC, 2 = zero
+      end
       
+      // aupic
+      7'b0010111: begin
+          reg_write = 1'b1;
+	  alu_src   = 1'b1;      // b: rs2 (0) or the immediate (1)?
+	  alu_a_sel = 2'd1;   // a: 0 = rs1, 1 = PC, 2 = zero
+      end
       default: ;
     endcase
   end
