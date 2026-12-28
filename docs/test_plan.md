@@ -99,3 +99,15 @@ Addresses are aligned: multiples of 2 for halfwords, multiples of 4 for words.
 | M4 | lb, lbu | Wrong byte, wrong extension | All 4 bytes, positive and negative | Expected values | test_load_byte |
 | M5 | lh, lhu | Wrong half, wrong extension | Both halves, positive and negative | Expected values | test_load_half |
 | M6 | All sizes together | Bugs the directed tests miss | Random stores and loads | Python bytearray model | test_random |
+
+## imem
+
+| ID | Feature | What could go wrong | Stimulus | Checker | Test |
+|----|---------|---------------------|----------|---------|------|
+| P1 | Program load and read | File not loaded, byte address used as word number | 4-instruction program, in order and jumping around | Words in program.hex | test_read_program |
+
+## core
+
+| ID | Feature | What could go wrong | Stimulus | Checker | Test |
+|----|---------|---------------------|----------|---------|------|
+| T1 | First program | Modules connected wrongly, PC not advancing or not reset | program.hex: addi, addi, add, sw | PC every cycle, final registers and memory | test_first_program |

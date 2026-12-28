@@ -25,8 +25,9 @@ How the core is built: what it executes, how instructions are encoded, and what 
 | Decoder (control unit) | `rtl/decoder.sv` | Built and tested |
 | Branch compare | `rtl/branch_cmp.sv` | Built and tested |
 | PC logic | `rtl/pc_logic.sv` | Built and tested |
-| Instruction and data memory | - | Planned |
-| Top level | - | Planned |
+| Instruction memory | `rtl/imem.sv` | Built and tested |
+| Data memory | `rtl/dmem.sv` | Built and tested |
+| Top level | `rtl/core.sv` | In progress |
 
 ## 2. Instruction formats
 
@@ -273,6 +274,22 @@ Combinational. Gives `pc_plus4` and the address of the next instruction:
 | `jalr` | ALU result (`rs1` + imm) with bit 0 cleared |
 | `jal`, or a branch that is taken | PC + imm |
 | Anything else | PC + 4 |
+
+### Instruction memory (`rtl/imem.sv`)
+
+1024 words (4 KB), read combinationally. The program is a hex file, loaded when the simulation starts with `+IMEM=<file>`.
+
+### Data memory (`rtl/dmem.sv`)
+
+1024 words (4 KB), little-endian. Writes on the rising edge, reads combinationally.
+
+| Address bits | Use |
+|---|---|
+| `[31:12]` | Ignored |
+| `[11:2]` | Word number |
+| `[1:0]` | Byte within the word |
+
+`funct3` gives the size, and for loads whether to sign-extend. Misaligned addresses are not supported.
 
 ## 5. Single-cycle datapath (*planned*)
 
