@@ -67,3 +67,4 @@ Instruction words come from the RISC-V assembler. Signals that do not matter for
 | D5 | Branches | Register or memory written | All 6 branches | Control table | test_branch |
 | D6 | Unknown opcodes | Garbage changes a register or memory | All zeros, all ones | All write, branch and jump signals 0 | test_unknown_opcode |
 | D7 | Jumps | Return address not saved | jal, jalr | Control table | test_jump |
+| D8 | Upper immediates | Wrong ALU input a: rs1 used instead of zero or the PC | lui, auipc | Control table | test_upper |

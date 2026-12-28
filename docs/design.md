@@ -21,8 +21,8 @@ How the core is built: what it executes, how instructions are encoded, and what 
 |---|---|---|
 | ALU | `rtl/alu.sv` | Built and tested |
 | Register file | `rtl/regfile.sv` | Built and tested |
-| Immediate generator | `rtl/immgen.sv` | In progress |
-| Decoder (control unit) | - | Planned |
+| Immediate generator | `rtl/immgen.sv` | Built and tested |
+| Decoder (control unit) | `rtl/decoder.sv` | Built and tested |
 | PC and branch logic | - | Planned |
 | Instruction and data memory | - | Planned |
 | Top level | - | Planned |
@@ -239,11 +239,11 @@ Combinational. Takes `a`, `b` and a 4-bit `op`, and gives a 32-bit `result`. Any
 - Reading `x0` gives 0 whatever the array holds. Blocking writes alone is not enough, because the array has no reset and `x0` would stay unknown.
 - A read in the same cycle as a write gives the old value; the new value appears after the clock edge.
 
-### Immediate generator (`rtl/immgen.sv`, in progress)
+### Immediate generator (`rtl/immgen.sv`)
 
 Combinational. Takes `instr` and gives the 32-bit immediate `imm`, choosing the format from the opcode.
 
-### Decoder (*planned*)
+### Decoder (`rtl/decoder.sv`)
 
 Turns the instruction into control signals.
 
@@ -251,6 +251,7 @@ Turns the instruction into control signals.
 |---|---|
 | `reg_write` | Write the result to `rd` |
 | `alu_src` | ALU input `b`: `rs2` or the immediate |
+| `alu_a_sel` | ALU input `a`: 0 = `rs1`, 1 = PC (`auipc`), 2 = zero (`lui`) |
 | `alu_op` | Operation for the ALU |
 | `mem_read`, `mem_write` | Load, store |
 | `wb_sel` | Value written back: 0 = ALU result, 1 = memory data, 2 = PC + 4 |
@@ -268,7 +269,7 @@ Every instruction finishes in one clock cycle:
 
 ![Planned single-cycle datapath](datapath.svg)
 
-This is the plan. The `jalr`, `lui` and `auipc` paths are not drawn yet, and the diagram will be updated to match the RTL once the core is built.
+This is the plan. The `jalr` target path is not drawn yet, and the diagram will be updated to match the RTL once the core is built.
 
 ## 6. Design decisions
 

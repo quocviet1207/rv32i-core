@@ -41,7 +41,7 @@ async def test_r_type(dut):
         ("or x3, x1, x2", 0x0020_E1B3, OR),
         ("and x3, x1, x2", 0x0020_F1B3, AND),
     ]:
-        await check_ctrl(dut, asm, instr, reg_write=1, alu_src=0, mem_read=0,
+        await check_ctrl(dut, asm, instr, reg_write=1, alu_src=0, alu_a_sel=0, mem_read=0,
                          mem_write=0, wb_sel=WB_ALU, branch=0, jump=0, alu_op=op)
 
 
@@ -59,7 +59,7 @@ async def test_i_alu(dut):
         ("srli x1, x2, 3", 0x0031_5093, SRL),
         ("srai x1, x2, 3", 0x4031_5093, SRA),
     ]:
-        await check_ctrl(dut, asm, instr, reg_write=1, alu_src=1, mem_read=0,
+        await check_ctrl(dut, asm, instr, reg_write=1, alu_src=1, alu_a_sel=0, mem_read=0,
                          mem_write=0, wb_sel=WB_ALU, branch=0, jump=0, alu_op=op)
 
 
@@ -72,7 +72,7 @@ async def test_load(dut):
         ("lbu x1, 3(x2)", 0x0031_4083),
         ("lhu x1, 6(x2)", 0x0061_5083),
     ]:
-        await check_ctrl(dut, asm, instr, reg_write=1, alu_src=1, mem_read=1,
+        await check_ctrl(dut, asm, instr, reg_write=1, alu_src=1, alu_a_sel=0, mem_read=1,
                          mem_write=0, wb_sel=WB_MEM, branch=0, jump=0, alu_op=ADD)
 
 
@@ -83,7 +83,7 @@ async def test_store(dut):
         ("sh x1, 6(x2)", 0x0011_1323),
         ("sw x1, -4(x2)", 0xFE11_2E23),
     ]:
-        await check_ctrl(dut, asm, instr, reg_write=0, alu_src=1, mem_read=0,
+        await check_ctrl(dut, asm, instr, reg_write=0, alu_src=1, alu_a_sel=0, mem_read=0,
                          mem_write=1, branch=0, jump=0, alu_op=ADD)
 
 
@@ -115,7 +115,7 @@ async def test_jump(dut):
                      mem_write=0, wb_sel=WB_PC4, branch=0, jump=1)
     await check_ctrl(dut, "jalr x1, 8(x2)", 0x0081_00E7, reg_write=1, mem_read=0,
                      mem_write=0, wb_sel=WB_PC4, branch=0, jump=1,
-                     alu_src=1, alu_op=ADD)
+                     alu_src=1, alu_a_sel=0, alu_op=ADD)
                      
 
 @cocotb.test()
