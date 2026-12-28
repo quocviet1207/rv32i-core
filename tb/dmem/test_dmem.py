@@ -4,7 +4,7 @@ Writes happen on the rising clock edge, reads are combinational. The tests
 drive and sample on the falling edge. funct3 gives the size, as in the
 instruction. The lowest address is the lowest byte (little-endian).
 """
-
+import random
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, Timer
@@ -38,6 +38,7 @@ async def check_load(dut, name, size, addr, want):
     await Timer(1, unit="ns")
     got = int(dut.rd_data.value)
     dut.mem_read.value = 0
+    await FallingEdge(dut.clk)  # line up with the clock again, so the next store is not missed
     assert got == want, f"{name} at {addr:#x}: expected {want:#010x}, got {got:#010x}"
 
 
@@ -109,4 +110,24 @@ async def test_load_half(dut):
         await check_load(dut, "lhu", HU, addr, unsigned)
 
 
-# TODO(viet): test_random (row M6), after the directed tests pass.
+@cocotb.test()
+async def test_random(dut):
+    await start(dut)
+    model = bytearray(64)
+    for addr in range(0, 64, 4):          # start both from all zeros
+        await store(dut, W, addr, 0)
+
+    for _ in range(2000):
+        size, n = random.choice([(B, 1), (H, 2), (W, 4)])   # n = how many bytes
+        addr = random.randrange(0, 64, n)
+        if random.random() < 0.5:
+            data = random.randrange(1 << 32)
+            await store(dut, size, addr, data)
+            model[addr:addr + n] = (data % (1 << 8 * n)).to_bytes(n, "little")
+        else:
+            raw = model[addr:addr + n]
+            signed = int.from_bytes(raw, "little", signed=True) & 0xFFFF_FFFF
+            await check_load(dut, f"load {n} bytes", size, addr, signed)
+            if n < 4:
+                unsigned = int.from_bytes(raw, "little")
+                await check_load(dut, f"load {n} bytes unsigned", size | 0b100, addr, unsigned)
