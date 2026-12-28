@@ -42,7 +42,7 @@ async def test_r_type(dut):
         ("and x3, x1, x2", 0x0020_F1B3, AND),
     ]:
         await check_ctrl(dut, asm, instr, reg_write=1, alu_src=0, alu_a_sel=0, mem_read=0,
-                         mem_write=0, wb_sel=WB_ALU, branch=0, jump=0, alu_op=op)
+                         mem_write=0, wb_sel=WB_ALU, branch=0, jump=0, jalr=0, alu_op=op)
 
 
 @cocotb.test()
@@ -60,7 +60,7 @@ async def test_i_alu(dut):
         ("srai x1, x2, 3", 0x4031_5093, SRA),
     ]:
         await check_ctrl(dut, asm, instr, reg_write=1, alu_src=1, alu_a_sel=0, mem_read=0,
-                         mem_write=0, wb_sel=WB_ALU, branch=0, jump=0, alu_op=op)
+                         mem_write=0, wb_sel=WB_ALU, branch=0, jump=0, jalr=0, alu_op=op)
 
 
 @cocotb.test()
@@ -73,7 +73,7 @@ async def test_load(dut):
         ("lhu x1, 6(x2)", 0x0061_5083),
     ]:
         await check_ctrl(dut, asm, instr, reg_write=1, alu_src=1, alu_a_sel=0, mem_read=1,
-                         mem_write=0, wb_sel=WB_MEM, branch=0, jump=0, alu_op=ADD)
+                         mem_write=0, wb_sel=WB_MEM, branch=0, jump=0, jalr=0, alu_op=ADD)
 
 
 @cocotb.test()
@@ -84,7 +84,7 @@ async def test_store(dut):
         ("sw x1, -4(x2)", 0xFE11_2E23),
     ]:
         await check_ctrl(dut, asm, instr, reg_write=0, alu_src=1, alu_a_sel=0, mem_read=0,
-                         mem_write=1, branch=0, jump=0, alu_op=ADD)
+                         mem_write=1, branch=0, jump=0, jalr=0, alu_op=ADD)
 
 
 @cocotb.test()
@@ -98,7 +98,7 @@ async def test_branch(dut):
         ("bgeu x1, x2, -4096", 0x8020_F063),
     ]:
         await check_ctrl(dut, asm, instr, reg_write=0, mem_read=0, mem_write=0,
-                         branch=1, jump=0)
+                         branch=1, jump=0, jalr=0)
 
 
 @cocotb.test()
@@ -106,23 +106,23 @@ async def test_unknown_opcode(dut):
     """An opcode we do not support must not change any state."""
     for instr in (0x0000_0000, 0xFFFF_FFFF):
         await check_ctrl(dut, "unknown", instr, reg_write=0, mem_read=0,
-                         mem_write=0, branch=0, jump=0)
+                         mem_write=0, branch=0, jump=0, jalr=0)
 
 
 @cocotb.test()
 async def test_jump(dut):
     await check_ctrl(dut, "jal x1, 2048", 0x0010_00EF, reg_write=1, mem_read=0,
-                     mem_write=0, wb_sel=WB_PC4, branch=0, jump=1)
+                     mem_write=0, wb_sel=WB_PC4, branch=0, jump=1, jalr=0)
     await check_ctrl(dut, "jalr x1, 8(x2)", 0x0081_00E7, reg_write=1, mem_read=0,
                      mem_write=0, wb_sel=WB_PC4, branch=0, jump=1,
-                     alu_src=1, alu_a_sel=0, alu_op=ADD)
+                     alu_src=1, alu_a_sel=0, alu_op=ADD,jalr=1)
                      
 
 @cocotb.test()
 async def test_upper(dut):
     await check_ctrl(dut, "lui x1, 0x12345", 0x1234_50B7, reg_write=1, alu_src=1,
                      alu_a_sel=2, mem_read=0, mem_write=0, wb_sel=WB_ALU,
-                     branch=0, jump=0, alu_op=ADD)
+                     branch=0, jump=0, jalr=0, alu_op=ADD)
     await check_ctrl(dut, "auipc x1, 0x1", 0x0000_1097, reg_write=1, alu_src=1,
                      alu_a_sel=1, mem_read=0, mem_write=0, wb_sel=WB_ALU,
-                     branch=0, jump=0, alu_op=ADD)
+                     branch=0, jump=0, jalr=0, alu_op=ADD)
