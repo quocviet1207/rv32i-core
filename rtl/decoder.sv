@@ -42,7 +42,7 @@ module decoder (
 	  reg_write = 1'b1;
 	  alu_src   = 1'b1;
 	  mem_read  = 1'b1;
-	  wb_sel    = 2'b1;     
+	  wb_sel    = 2'd1;     
 	end
 
 	// Stores: sb, sh, sw
