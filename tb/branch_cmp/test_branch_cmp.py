@@ -5,6 +5,7 @@ taken. funct3 picks the comparison.
 """
 
 import cocotb
+import random
 from cocotb.triggers import Timer
 
 BEQ, BNE, BLT, BGE, BLTU, BGEU = 0b000, 0b001, 0b100, 0b101, 0b110, 0b111
@@ -81,7 +82,7 @@ async def test_random(dut):
         sa, sb = to_signed(a), to_signed(b)
         await check_taken(dut, "beq", BEQ, a, b, a == b)
         await check_taken(dut, "bne", BNE, a, b, a != b)
-        await check_taken(dut, "blt", BLT, a, b, a < b)
-        await check_taken(dut, "bge", BGE, a, b, a > b)
+        await check_taken(dut, "blt", BLT, a, b, sa < sb)
+        await check_taken(dut, "bge", BGE, a, b, sa >= sb)
         await check_taken(dut, "bltu", BLTU, a, b, a < b)
         await check_taken(dut, "bgeu", BGEU, a, b, a >= b)
