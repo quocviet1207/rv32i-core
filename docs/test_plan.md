@@ -53,3 +53,17 @@ Instruction words in I1-I5 come from the RISC-V assembler.
 | I4 | U-type (lui, auipc) | Sign-extended or placed in the low bits | 0x12345, 0xFFFFF, 0x80000 | Value in the upper 20 bits, low 12 bits 0 | test_u_type |
 | I5 | J-type (jal) | Scrambled bit order, bit 0 not 0 | 8, -4, 2048, 1048574, -1048576 | Assembler's immediate | test_j_type |
 | I6 | Any I-type immediate | Register fields leak into the immediate | Random immediate, rd, rs1 and funct3 | The immediate that was encoded | test_random_i |
+
+## decoder
+
+Instruction words come from the RISC-V assembler. Signals that do not matter for an instruction are not checked.
+
+| ID | Feature | What could go wrong | Stimulus | Checker | Test |
+|----|---------|---------------------|----------|---------|------|
+| D1 | R-type | Wrong alu_op, immediate used instead of rs2 | All 10 instructions | Control table | test_r_type |
+| D2 | Register-immediate | Bit 30 of a constant turns addi into SUB; srai decoded as srli | All 9 instructions, addi also with -1 | Control table | test_i_alu |
+| D3 | Loads | ALU result written back instead of memory data | All 5 loads | Control table | test_load |
+| D4 | Stores | Register written, or memory not written | All 3 stores | Control table | test_store |
+| D5 | Branches | Register or memory written | All 6 branches | Control table | test_branch |
+| D6 | Unknown opcodes | Garbage changes a register or memory | All zeros, all ones | All write, branch and jump signals 0 | test_unknown_opcode |
+| D7 | Jumps | Return address not saved | jal, jalr | Control table | test_jump |

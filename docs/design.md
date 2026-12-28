@@ -253,7 +253,7 @@ Turns the instruction into control signals.
 | `alu_src` | ALU input `b`: `rs2` or the immediate |
 | `alu_op` | Operation for the ALU |
 | `mem_read`, `mem_write` | Load, store |
-| `wb_sel` | Value written back: ALU result, memory data or PC + 4 |
+| `wb_sel` | Value written back: 0 = ALU result, 1 = memory data, 2 = PC + 4 |
 | `branch`, `jump` | Change the PC |
 
 ## 5. Single-cycle datapath (*planned*)
@@ -266,7 +266,9 @@ Every instruction finishes in one clock cycle:
 4. Load from or store to data memory, if needed.
 5. Write the result to `rd` and update the PC at the clock edge.
 
-The full datapath diagram will be added once the single-cycle core is built.
+![Planned single-cycle datapath](datapath.svg)
+
+This is the plan. The `jalr`, `lui` and `auipc` paths are not drawn yet, and the diagram will be updated to match the RTL once the core is built.
 
 ## 6. Design decisions
 
