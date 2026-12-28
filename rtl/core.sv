@@ -1,0 +1,92 @@
+module core (
+    input logic clk,
+    input logic rst
+    
+);
+
+  logic [31:0] pc;
+  logic [31:0] instr;
+  logic [31:0] imm, rs1_data, rs2_data, wb_data;
+  logic        reg_write, alu_src, mem_read, mem_write, branch, jump, jalr;
+  logic [1:0]  alu_a_sel, wb_sel;
+  logic [3:0]  alu_op;
+  logic [31:0] alu_a, alu_b, alu_result, rd_data;
+  
+  // PC register
+  always_ff @(posedge clk) begin
+    if (rst) pc <= 32'd0;           // where does the program start?
+    else     pc <= pc + 32'd4;     // only for now: next_pc comes in step 3
+  end
+
+  imem u_imem (
+      .addr (pc),
+      .instr(instr)
+  );
+  
+      decoder u_decoder (
+      .instr    (instr),
+      .reg_write(reg_write),
+      .alu_src  (alu_src),
+      .alu_a_sel(alu_a_sel),
+      .mem_read(mem_read),
+      .mem_write(mem_write),
+      .wb_sel(wb_sel),
+      .branch(branch),
+      .jump(jump),
+      .jalr(jalr),
+      .alu_op   (alu_op)        
+  );
+
+  regfile u_regfile (
+      .clk     (clk),
+      .wr_en   (reg_write),     
+      .rs1_addr(instr[19:15]),
+      .rs2_addr(instr[24:20]),
+      .wr_addr (instr[11:7]),
+      .wr_data (wb_data),
+      .rs1_data(rs1_data),
+      .rs2_data(rs2_data)
+  );
+
+    immgen u_immgen (
+      .instr(instr),
+      .imm  (imm)
+  );
+  
+    always_comb begin
+    // ALU input a
+    case (alu_a_sel)
+      2'd1:    alu_a = pc;       // auipc
+      2'd2:    alu_a = 0;       // lui
+      default: alu_a = rs1_data;
+    endcase
+
+    // ALU input b
+    alu_b = alu_src ? imm : rs2_data;
+
+    // Value saved in rd
+    case (wb_sel)
+      2'd1:    wb_data = rd_data;           // loads
+      2'd2:    wb_data = pc + 32'd4;     // jal, jalr (only for now)
+      default: wb_data = alu_result;           // everything else
+    endcase
+  end
+  
+    alu u_alu (
+      .op    (alu_op),
+      .a     (alu_a),
+      .b     (alu_b),
+      .result(alu_result)
+  );
+
+  dmem u_dmem (
+      .clk      (clk),
+      .mem_read (mem_read),
+      .mem_write(mem_write),
+      .funct3   (instr[14:12]),
+      .addr     (alu_result),
+      .wr_data  (rs2_data),
+      .rd_data  (rd_data)
+  );
+
+endmodule

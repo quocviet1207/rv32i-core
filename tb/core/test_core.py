@@ -24,11 +24,10 @@ async def test_first_program(dut):
         assert got == 4 * i, f"cycle {i}: PC expected {4 * i:#x}, got {got:#x}"
         await FallingEdge(dut.clk)
 
-    # TODO(viet): replace each ____ with the value you worked out by hand.
-    for reg, want in [(1, ____), (2, ____), (3, ____)]:
+    for reg, want in [(1, 5), (2, 7), (3, 12)]:
         got = int(dut.u_regfile.regs[reg].value)
         assert got == want, f"x{reg}: expected {want}, got {got}"
 
-    want = ____
+    want = 12
     got = int(dut.u_dmem.mem[0].value)
     assert got == want, f"memory address 0: expected {want}, got {got}"
