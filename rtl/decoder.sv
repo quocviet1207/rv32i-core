@@ -10,6 +10,7 @@ module decoder (
     output logic [1:0]  wb_sel,    // 0 = ALU, 1 = memory, 2 = PC + 4
     output logic        branch,
     output logic        jump,
+    output logic jalr,
     output logic [3:0]  alu_op
 );
 
@@ -22,6 +23,7 @@ module decoder (
     wb_sel    = 2'b0;
     branch    = 1'b0;
     jump      = 1'b0;
+    jalr      = 1'b0;
     alu_op    = 4'b0;
     alu_a_sel = 2'd0;
     
@@ -75,6 +77,7 @@ module decoder (
 	  wb_sel   = 2'd2;
 	  jump = 1'b1;
 	  alu_src   = 1'b1;
+	  jalr = 1'b1;
 	end
 	// lui
       7'b0110111: begin
@@ -83,7 +86,7 @@ module decoder (
 	  alu_a_sel = 2'd2;   // a: 0 = rs1, 1 = PC, 2 = zero
       end
       
-      // aupic
+      // auipc
       7'b0010111: begin
           reg_write = 1'b1;
 	  alu_src   = 1'b1;      // b: rs2 (0) or the immediate (1)?
