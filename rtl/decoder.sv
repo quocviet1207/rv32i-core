@@ -1,5 +1,7 @@
 module decoder (
+        /* verilator lint_off UNUSEDSIGNAL */   // register numbers and immediates are used elsewhere
     input  logic [31:0] instr,
+    /* verilator lint_on UNUSEDSIGNAL */
     output logic        reg_write,
     output logic        alu_src,
     output logic        mem_read,
@@ -54,6 +56,23 @@ module decoder (
 	// Branches: beq, bne, blt...
 	7'b1100011: begin
 	  branch  = 1'b1;
+	end
+	
+	// jal: rd = PC + 4, jump to PC + imm
+	7'b1101111: begin
+	  // three signals that aren't 0
+	  reg_write = 1'b1;
+	  wb_sel   = 2'd2;
+	  jump = 1'b1;
+	end
+
+	// jalr: rd = PC + 4, jump to rs1 + imm
+	7'b1100111: begin
+	  // the same three, plus one for the ALU
+	  reg_write = 1'b1;
+	  wb_sel   = 2'd2;
+	  jump = 1'b1;
+	  alu_src   = 1'b1;
 	end
       
       default: ;
