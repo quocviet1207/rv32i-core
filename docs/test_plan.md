@@ -68,3 +68,12 @@ Instruction words come from the RISC-V assembler. Signals that do not matter for
 | D6 | Unknown opcodes | Garbage changes a register or memory | All zeros, all ones | All write, branch and jump signals 0 | test_unknown_opcode |
 | D7 | Jumps | Return address not saved | jal, jalr | Control table | test_jump |
 | D8 | Upper immediates | Wrong ALU input a: rs1 used instead of zero or the PC | lui, auipc | Control table | test_upper |
+
+## branch_cmp
+
+| ID | Feature | What could go wrong | Stimulus | Checker | Test |
+|----|---------|---------------------|----------|---------|------|
+| C1 | beq, bne | Only some bits compared, or the two swapped | Equal pairs, pairs that differ in one bit | Expected values | test_beq_bne |
+| C2 | blt, bge | Compared as unsigned, equal values handled wrongly | Mixed signs, equal, most negative and most positive | Expected values | test_blt_bge |
+| C3 | bltu, bgeu | Compared as signed, equal values handled wrongly | Same pairs as C2 | Expected values | test_bltu_bgeu |
+| C4 | All branches | Bugs the directed pairs miss | Random values, often equal | Python model | test_random |
