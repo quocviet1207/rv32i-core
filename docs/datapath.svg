@@ -16,21 +16,27 @@
 <path d="M690,200 L1130,200" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#k)"/>
 <text x="700" y="194" font-size="11" text-anchor="start" fill="#000" font-weight="normal">target = PC + imm</text>
 <text x="560" y="164" font-size="11" text-anchor="start" fill="#000" font-weight="normal">PC</text>
-<rect x="1130" y="90" width="28" height="130" fill="#dae8fc" stroke="#000" stroke-width="1.4" rx="14"/>
+<rect x="1130" y="90" width="28" height="165" fill="#dae8fc" stroke="#000" stroke-width="1.4" rx="14"/>
 <text x="1147" y="146.0" font-size="10" text-anchor="middle" fill="#000" font-weight="bold">M</text>
 <text x="1147" y="159.0" font-size="10" text-anchor="middle" fill="#000" font-weight="bold">U</text>
 <text x="1147" y="172.0" font-size="10" text-anchor="middle" fill="#000" font-weight="bold">X</text>
 <text x="1134" y="114" font-size="10" text-anchor="start" fill="#000" font-weight="normal">0</text>
 <text x="1134" y="204" font-size="10" text-anchor="start" fill="#000" font-weight="normal">1</text>
+<text x="1134" y="242" font-size="10" text-anchor="start" fill="#000" font-weight="normal">2</text>
+<circle cx="1010" cy="430" r="3.5"/>
+<path d="M1010,430 L1010,311 A6,6 0 0 0 1010,299 L1010,238 L1130,238" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#k)"/>
+<text x="1016" y="232" font-size="11" text-anchor="start" fill="#000" font-weight="normal">rs1 + imm (jalr)</text>
 <path d="M1158,155 L1190,155 L1190,76 A6,6 0 0 0 1190,64 L1190,40 L30,40 L30,525 L60,525" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#k)"/>
 <text x="600" y="34" font-size="11" text-anchor="start" fill="#000" font-weight="normal">next PC</text>
 <rect x="1040" y="280" width="200" height="50" fill="#fff" stroke="#000" stroke-width="1.4" rx="0"/>
-<text x="1140" y="301" font-size="12" text-anchor="middle" fill="#000" font-weight="bold">Next-PC logic</text>
-<text x="1140" y="318" font-size="11" text-anchor="middle" fill="#000" font-weight="normal">jump OR (branch AND taken)</text>
-<path d="M1144,280 L1144,222" stroke="#1f5fbf" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#b)"/>
-<text x="1151" y="254.0" font-size="12" text-anchor="start" fill="#1f5fbf" font-weight="bold">pc_sel</text>
+<text x="1140" y="301" font-size="12" text-anchor="middle" fill="#000" font-weight="bold">Next-PC logic (pc_logic.sv)</text>
+<text x="1140" y="318" font-size="10" text-anchor="middle" fill="#000" font-weight="normal">jalr: 2,  jump or taken branch: 1,  else: 0</text>
+<path d="M1144,280 L1144,257" stroke="#1f5fbf" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#b)"/>
+<text x="1151" y="272" font-size="12" text-anchor="start" fill="#1f5fbf" font-weight="bold">pc_sel</text>
 <path d="M1085,372 L1085,332" stroke="#1f5fbf" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#b)"/>
 <text x="1078" y="355.0" font-size="12" text-anchor="end" fill="#1f5fbf" font-weight="bold">branch</text>
+<path d="M1140,372 L1140,332" stroke="#1f5fbf" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#b)"/>
+<text x="1147" y="355" font-size="12" text-anchor="start" fill="#1f5fbf" font-weight="bold">jalr</text>
 <path d="M1195,372 L1195,332" stroke="#1f5fbf" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#b)"/>
 <text x="1202" y="355.0" font-size="12" text-anchor="start" fill="#1f5fbf" font-weight="bold">jump</text>
 <rect x="60" y="480" width="50" height="90" fill="#fff" stroke="#000" stroke-width="1.4" rx="0"/>
@@ -124,7 +130,7 @@
 <text x="910" y="424" font-size="11" text-anchor="start" fill="#000" font-weight="normal">ALU result</text>
 <rect x="760" y="350" width="130" height="60" fill="#fff" stroke="#000" stroke-width="1.4" rx="0"/>
 <text x="825" y="376" font-size="12" text-anchor="middle" fill="#000" font-weight="bold">Branch Compare</text>
-<text x="825" y="393" font-size="10" text-anchor="middle" fill="#000" font-weight="normal">uses funct3</text>
+<text x="825" y="393" font-size="9" text-anchor="middle" fill="#000" font-weight="normal">branch_cmp.sv, uses funct3</text>
 <path d="M890,385 L970,385 L970,305 L1040,305" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#k)"/>
 <text x="897" y="379" font-size="11" text-anchor="start" fill="#000" font-weight="normal">taken</text>
 <rect x="980" y="480" width="130" height="180" fill="#fff" stroke="#000" stroke-width="1.4" rx="0"/>
@@ -152,4 +158,4 @@
 <text x="760" y="794" font-size="11" text-anchor="start" fill="#000" font-weight="normal">write-back data</text>
 <path d="M30,838 L70,838" stroke="#1f5fbf" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#b)"/>
 <text x="84" y="842" font-size="11" text-anchor="start" fill="#000" font-weight="normal">control signal from the decoder (pc_sel comes from the next-PC logic)</text>
-<text x="520" y="842" font-size="11" text-anchor="start" fill="#000" font-weight="normal">Mux inputs are numbered with the value that selects them. Clock not shown. The jalr target path is not drawn yet.</text></svg>
+<text x="520" y="842" font-size="11" text-anchor="start" fill="#000" font-weight="normal">Mux inputs are numbered with the value that selects them. Clock not shown.</text></svg>

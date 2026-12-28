@@ -86,3 +86,16 @@ Instruction words come from the RISC-V assembler. Signals that do not matter for
 | N2 | Branches | Jumps when not taken, backward offset wrong | Not taken, taken forward and backward | PC + 4 or PC + imm | test_branch |
 | N3 | jal | Wrong target | Forward and backward | PC + imm | test_jal |
 | N4 | jalr | PC + imm used, lowest bit not cleared | Even and odd target | ALU result with bit 0 cleared | test_jalr |
+
+## dmem
+
+Addresses are aligned: multiples of 2 for halfwords, multiples of 4 for words.
+
+| ID | Feature | What could go wrong | Stimulus | Checker | Test |
+|----|---------|---------------------|----------|---------|------|
+| M1 | sw, lw | Neighboring words overlap, write without mem_write | Two words, then a cycle with mem_write 0 | Expected values | test_word |
+| M2 | sb | Wrong byte written, other bytes changed | Each of the 4 bytes, over a word of all ones | Read back the word | test_store_byte |
+| M3 | sh | Wrong half written, other half changed | Both halves, over a word of all ones | Read back the word | test_store_half |
+| M4 | lb, lbu | Wrong byte, wrong extension | All 4 bytes, positive and negative | Expected values | test_load_byte |
+| M5 | lh, lhu | Wrong half, wrong extension | Both halves, positive and negative | Expected values | test_load_half |
+| M6 | All sizes together | Bugs the directed tests miss | Random stores and loads | Python bytearray model | test_random |

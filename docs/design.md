@@ -23,7 +23,8 @@ How the core is built: what it executes, how instructions are encoded, and what 
 | Register file | `rtl/regfile.sv` | Built and tested |
 | Immediate generator | `rtl/immgen.sv` | Built and tested |
 | Decoder (control unit) | `rtl/decoder.sv` | Built and tested |
-| PC and branch logic | - | Planned |
+| Branch compare | `rtl/branch_cmp.sv` | Built and tested |
+| PC logic | `rtl/pc_logic.sv` | Built and tested |
 | Instruction and data memory | - | Planned |
 | Top level | - | Planned |
 
@@ -255,7 +256,23 @@ Turns the instruction into control signals.
 | `alu_op` | Operation for the ALU |
 | `mem_read`, `mem_write` | Load, store |
 | `wb_sel` | Value written back: 0 = ALU result, 1 = memory data, 2 = PC + 4 |
-| `branch`, `jump` | Change the PC |
+| `branch` | This is a branch: change the PC if `taken` |
+| `jump` | This is `jal` or `jalr`: always change the PC |
+| `jalr` | The target is the ALU result instead of PC + imm |
+
+### Branch compare (`rtl/branch_cmp.sv`)
+
+Combinational. Compares `rs1` and `rs2` as `funct3` asks and sets `taken`. It is separate from the ALU, so the ALU needs no flag outputs.
+
+### PC logic (`rtl/pc_logic.sv`)
+
+Combinational. Gives `pc_plus4` and the address of the next instruction:
+
+| Instruction | Next PC |
+|---|---|
+| `jalr` | ALU result (`rs1` + imm) with bit 0 cleared |
+| `jal`, or a branch that is taken | PC + imm |
+| Anything else | PC + 4 |
 
 ## 5. Single-cycle datapath (*planned*)
 
@@ -269,7 +286,7 @@ Every instruction finishes in one clock cycle:
 
 ![Planned single-cycle datapath](datapath.svg)
 
-This is the plan. The `jalr` target path is not drawn yet, and the diagram will be updated to match the RTL once the core is built.
+This is the plan. The diagram will be updated to match the RTL once the core is built.
 
 ## 6. Design decisions
 
