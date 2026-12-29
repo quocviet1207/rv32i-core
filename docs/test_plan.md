@@ -112,3 +112,4 @@ Addresses are aligned: multiples of 2 for halfwords, multiples of 4 for words.
 |----|---------|---------------------|----------|---------|------|
 | T1 | First program | Modules connected wrongly, PC not advancing or not reset | program.hex: addi, addi, add, sw | PC every cycle, final registers and memory | test_first_program |
 | T2 | Loop and function call | Branch or jump goes to the wrong place, wrong return address, lui/auipc/load picks the wrong mux input | programs/loop_call.S: bne loop, jal, jalr, beq, sw, lw, lui, auipc | PC every cycle against the expected path, final registers and memory | test_loop_call |
+| T3 | Signed bytes | lb not sign-extending, blt comparing as unsigned, srai shifting in zeros, sb writing the wrong byte | programs/array_stats.S: sb, lb, blt, srai on 10, -3, 7, -20 | Hand-calculated max, sum and average, and the stored word | test_array_stats |
