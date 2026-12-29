@@ -94,3 +94,24 @@ async def test_loop_call(dut):
     for addr, exp in [(0, 15), (4, 30)]:
         got = int(dut.u_dmem.mem[addr // 4].value)
         assert got == exp, f"memory address {addr}: expected {exp}, got {got}"
+        
+@cocotb.test()
+async def test_array_stats(dut):
+    dut.rst.value = 1
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
+    await FallingEdge(dut.clk)
+    load_program(dut, "array_stats")
+    await FallingEdge(dut.clk)
+    dut.rst.value = 0
+
+    await run_until_done(dut)
+
+    # Worked out by hand from the values 10, -3, 7, -20
+    for name, reg, want in [("max", 7, 10), ("sum", 6, -6), ("average", 11, -2)]:
+        got = dut.u_regfile.regs[reg].value.to_signed()
+        assert got == want, f"{name} (x{reg}): expected {want}, got {got}"
+
+    # The four bytes, packed into the word at address 32
+    got = int(dut.u_dmem.mem[8].value)
+    want = 0xEC07FD0A
+    assert got == want, f"array: expected {want:#010x}, got {got:#010x}"
