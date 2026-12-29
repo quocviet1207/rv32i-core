@@ -16,8 +16,8 @@ module core (
   
   // PC register
   always_ff @(posedge clk) begin
-    if (rst) pc <= 32'd0;           // where does the program start?
-    else     pc <= next_pc;     // only for now: next_pc comes in step 3
+    if (rst) pc <= 32'd0;           
+    else     pc <= next_pc;     
   end
 
   imem u_imem (
