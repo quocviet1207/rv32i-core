@@ -11,11 +11,13 @@ module core (
   logic [1:0]  alu_a_sel, wb_sel;
   logic [3:0]  alu_op;
   logic [31:0] alu_a, alu_b, alu_result, rd_data;
+  logic [31:0] next_pc, pc_plus4;
+  logic        taken;
   
   // PC register
   always_ff @(posedge clk) begin
     if (rst) pc <= 32'd0;           // where does the program start?
-    else     pc <= pc + 32'd4;     // only for now: next_pc comes in step 3
+    else     pc <= next_pc;     // only for now: next_pc comes in step 3
   end
 
   imem u_imem (
@@ -67,7 +69,7 @@ module core (
     // Value saved in rd
     case (wb_sel)
       2'd1:    wb_data = rd_data;           // loads
-      2'd2:    wb_data = pc + 32'd4;     // jal, jalr (only for now)
+      2'd2:    wb_data = pc_plus4;     // jal, jalr
       default: wb_data = alu_result;           // everything else
     endcase
   end
@@ -87,6 +89,25 @@ module core (
       .addr     (alu_result),
       .wr_data  (rs2_data),
       .rd_data  (rd_data)
+  );
+
+  branch_cmp u_branch_cmp (
+      .rs1_data(rs1_data),
+      .rs2_data(rs2_data),
+      .funct3  (instr[14:12]),
+      .taken   (taken)
+  );
+
+  pc_logic u_pc_logic (
+      .pc        (pc),
+      .imm       (imm),
+      .alu_result(alu_result),
+      .branch    (branch),
+      .taken    (taken),
+      .jump    (jump),
+      .jalr    (jalr),
+      .pc_plus4  (pc_plus4),
+      .next_pc   (next_pc)
   );
 
 endmodule

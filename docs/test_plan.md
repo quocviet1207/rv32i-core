@@ -111,3 +111,4 @@ Addresses are aligned: multiples of 2 for halfwords, multiples of 4 for words.
 | ID | Feature | What could go wrong | Stimulus | Checker | Test |
 |----|---------|---------------------|----------|---------|------|
 | T1 | First program | Modules connected wrongly, PC not advancing or not reset | program.hex: addi, addi, add, sw | PC every cycle, final registers and memory | test_first_program |
+| T2 | Loop and function call | Branch or jump goes to the wrong place, wrong return address, lui/auipc/load picks the wrong mux input | programs/loop_call.S: bne loop, jal, jalr, beq, sw, lw, lui, auipc | PC every cycle against the expected path, final registers and memory | test_loop_call |

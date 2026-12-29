@@ -9,4 +9,5 @@ coverage.dat
 *.elf
 *.bin
 *.hex
+!tb/**/program.hex
 *.dis

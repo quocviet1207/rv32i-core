@@ -1,0 +1,5 @@
+// One 32-bit instruction per line, in hex. The first line is address 0.
+00500093  // 0x0: addi x1, x0, 5
+00700113  // 0x4: addi x2, x0, 7
+002081b3  // 0x8: add  x3, x1, x2
+00302023  // 0xc: sw   x3, 0(x0)

@@ -1,8 +1,10 @@
 """cocotb test for rtl/core.sv, the single-cycle CPU.
 
-Runs program.hex, then looks inside the register file and the data memory.
-The instance names in core.sv must be u_regfile and u_dmem.
+Runs small programs, then looks inside the register file and the data memory.
+The instance names in core.sv must be u_imem, u_regfile and u_dmem.
 """
+
+from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
@@ -31,3 +33,64 @@ async def test_first_program(dut):
     want = 12
     got = int(dut.u_dmem.mem[0].value)
     assert got == want, f"memory address 0: expected {want}, got {got}"
+
+
+def load_program(dut, name):
+    """Write programs/<name>.bin into the instruction memory, one word at a time."""
+    data = (Path(__file__).parent / "programs" / f"{name}.bin").read_bytes()
+    for i in range(0, len(data), 4):
+        dut.u_imem.mem[i // 4].value = int.from_bytes(data[i : i + 4], "little")
+
+
+async def run_until_done(dut, max_cycles=200):
+    """Run until an instruction jumps to itself. Returns the PC of every cycle."""
+    trace = []
+    for _ in range(max_cycles):
+        pc = int(dut.pc.value)
+        if trace and trace[-1] == pc:
+            return trace
+        trace.append(pc)
+        await FallingEdge(dut.clk)
+    raise AssertionError(f"not finished after {max_cycles} cycles, last PCs: {[hex(p) for p in trace[-8:]]}")
+
+
+# Keep this after test_first_program, because it replaces program.hex in the
+# instruction memory.
+@cocotb.test()
+async def test_loop_call(dut):
+    dut.rst.value = 1
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
+    await FallingEdge(dut.clk)
+    load_program(dut, "loop_call")
+    await FallingEdge(dut.clk)
+    dut.rst.value = 0
+
+    trace = await run_until_done(dut)
+
+    # The exact path through the program: see programs/loop_call.S
+    want = [0x00, 0x04, 0x08]                    # setup
+    want += [0x0C, 0x10, 0x14] * 5               # the loop, 5 times
+    want += [0x18, 0x1C, 0x20]                   # sw, addi, jal
+    want += [0x40, 0x44]                         # the function
+    want += [0x24, 0x28, 0x2C, 0x30, 0x34]       # back: sw, lw, lui, auipc, beq
+    want += [0x3C]                               # 0x38 is skipped
+    for i, (got, exp) in enumerate(zip(trace, want)):
+        assert got == exp, f"cycle {i}: PC expected {exp:#x}, got {got:#x}"
+    assert len(trace) == len(want), f"expected {len(want)} cycles, got {len(trace)}"
+
+    for reg, exp in [
+        (1, 0x24),           # return address: the instruction after jal
+        (5, 0),              # the loop counter ended at 0
+        (6, 15),             # 5+4+3+2+1
+        (7, 30),             # lw
+        (8, 0x12335000),     # lui
+        (9, 0x1030),         # auipc: its own PC (0x30) + 0x1000
+        (10, 30),            # the function's result
+        (12, 0),             # the skipped instruction must not run
+    ]:
+        got = int(dut.u_regfile.regs[reg].value)
+        assert got == exp, f"x{reg}: expected {exp:#x}, got {got:#x}"
+
+    for addr, exp in [(0, 15), (4, 30)]:
+        got = int(dut.u_dmem.mem[addr // 4].value)
+        assert got == exp, f"memory address {addr}: expected {exp}, got {got}"
