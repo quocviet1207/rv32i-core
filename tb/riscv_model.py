@@ -11,12 +11,62 @@ MASK = 0xFFFF_FFFF
 # Opcodes: instr[6:0]
 R_TYPE = 0b0110011       # add, sub, and, ...
 I_TYPE = 0b0010011       # addi, andi, slli, ...
+LUI    = 0b0110111
+AUIPC  = 0b0010111
+JAL    = 0b1101111
+JALR   = 0b1100111
+BRANCH = 0b1100011       # beq, bne, blt, bge, bltu, bgeu
 
 
 def sign_extend(value, bits):
     """Read the lowest `bits` bits of value as a signed number."""
     value &= (1 << bits) - 1
     return value - (1 << bits) if value >> (bits - 1) else value
+
+
+def bits(instr, high, low):
+    """instr[high:low], like in SystemVerilog."""
+    return (instr >> low) & ((1 << (high - low + 1)) - 1)
+
+
+def imm_u(instr):
+    """lui, auipc: the upper 20 bits, and the lower 12 are 0."""
+    return instr & 0xFFFF_F000
+
+
+def imm_j(instr):
+    """jal: 21 bits, and bit 0 is always 0."""
+    imm = (
+        bits(instr, 31, 31) << 20        # imm[20]    = instr[31]
+        | bits(instr, 19, 12) << 12      # imm[19:12] = instr[19:12]
+        | bits(instr, 20, 20) << 11      # imm[11]    = instr[20]
+        | bits(instr, 30, 21) << 1       # imm[10:1]  = instr[30:21]
+    )
+    return sign_extend(imm, 21)
+
+
+def imm_b(instr):
+    """Branches: 13 bits, and bit 0 is always 0."""
+    imm = (
+        bits(instr, 31, 31) << 12        # imm[12]    = instr[31]
+        | bits(instr, 7, 7) << 11        # imm[11]    = instr[7]
+        | bits(instr, 30, 25) << 5    # imm[10:5]  = instr[30:25]
+        | bits(instr, 11, 8) << 1    # imm[4:1]   = instr[11:8]
+    )
+    return sign_extend(imm, 13)
+
+
+def branch_taken(funct3, a, b):
+    """Is the branch taken? a and b are unsigned 32-bit numbers."""
+    sa = sign_extend(a, 32)              # the same bits, read as signed
+    sb = sign_extend(b, 32)
+    if funct3 == 0b000: return a == b    # beq
+    if funct3 == 0b001: return a != b      # bne
+    if funct3 == 0b100: return sa < sb      # blt
+    if funct3 == 0b101: return sa >= sb      # bge
+    if funct3 == 0b110: return a < b      # bltu
+    if funct3 == 0b111: return a >= b      # bgeu
+    raise ValueError(f"unknown branch funct3 {funct3:03b}")
 
 
 def alu_model(funct3, bit30, a, b):
@@ -75,13 +125,32 @@ class RiscvModel:
                 bit30 = 0
             value = alu_model(funct3, bit30, a, imm)
 
+        elif opcode == LUI:
+            value = imm_u(instr)
+
+        elif opcode == AUIPC:
+            value = pc + imm_u(instr)
+
+        elif opcode == JAL:
+            value = pc + 4
+            next_pc = pc + imm_j(instr)
+
+        elif opcode == JALR:
+            imm = sign_extend(instr >> 20, 12)
+            value = pc + 4
+            next_pc = (a + imm) & ~1     # the spec clears bit 0
+
+        elif opcode == BRANCH:
+            if branch_taken(funct3, a, b):
+                next_pc = pc + imm_b(instr)
+
         else:
             raise NotImplementedError(f"pc={pc:#x}: opcode {opcode:07b} is not in the model yet")
 
         # Write back
         if value is not None:
             self.write_reg(rd, value)
-        self.pc = next_pc
+        self.pc = next_pc & MASK
 
         wrote = value is not None and rd != 0
         return Commit(

@@ -48,5 +48,55 @@ def run(name, program):
     print(f"{name}: PASS ({len(program)} instructions)")
 
 
+# One instruction at a time, at pc = 0x100, with x2 = -5, x3 = 3, x4 = 0x205
+# (instruction, machine code, register written, expected value, expected next pc)
+CONTROL = [
+    ("lui x5, 0x12345",         0x123452B7, 5, 0x12345000, 0x104),
+    ("lui x5, 0xFFFFF",         0xFFFFF2B7, 5, 0xFFFFF000, 0x104),
+    ("auipc x5, 1",             0x00001297, 5, 0x1100, 0x104),   # 0x100 + 0x1000
+    ("auipc x5, 0xFFFFF",       0xFFFFF297, 5, 0xFFFFF100, 0x104),   # 0x100 - 0x1000
+    ("jal x1, .+0x40",          0x040000EF, 1, 0x104, 0x140),
+    ("jal x1, .-0x20",          0xFE1FF0EF, 1, 0x104, 0xE0),   # backward
+    ("jal x1, .+0x800",         0x001000EF, 1, 0x104, 0x900),   # uses imm[11]
+    ("jal x0, .+8",             0x0080006F, None, None, 0x108),   # x0 is never written
+    ("jalr x1, 0(x4)",          0x000200E7, 1, 0x104, 0x204),   # 0x205 with bit 0 cleared
+    ("jalr x1, -5(x4)",         0xFFB200E7, 1, 0x104, 0x200),
+    ("jalr x4, 8(x4)",          0x00820267, 4, 0x104, 0x20C),   # the target uses the old x4
+    ("beq x3, x3, .+16",        0x00318863, None, None, 0x110),
+    ("beq x2, x3, .+16",        0x00310863, None, None, 0x104),
+    ("bne x2, x3, .+16",        0x00311863, None, None, 0x110),
+    ("bne x3, x3, .+16",        0x00319863, None, None, 0x104),
+    ("blt x2, x3, .+16",        0x00314863, None, None, 0x110),   # -5 < 3
+    ("blt x3, x2, .+16",        0x0021C863, None, None, 0x104),
+    ("blt x3, x3, .+16",        0x0031C863, None, None, 0x104),   # equal is not less
+    ("bge x3, x2, .+16",        0x0021D863, None, None, 0x110),   # 3 >= -5
+    ("bge x3, x3, .+16",        0x0031D863, None, None, 0x110),   # or equal
+    ("bge x2, x3, .+16",        0x00315863, None, None, 0x104),
+    ("bltu x3, x2, .+16",       0x0021E863, None, None, 0x110),   # unsigned: -5 is a huge number
+    ("bltu x2, x3, .+16",       0x00316863, None, None, 0x104),
+    ("bgeu x2, x3, .+16",       0x00317863, None, None, 0x110),
+    ("bgeu x3, x3, .+16",       0x0031F863, None, None, 0x110),   # or equal
+    ("bgeu x3, x2, .+16",       0x0021F863, None, None, 0x104),
+    ("beq x0, x0, .-0x20",      0xFE0000E3, None, None, 0xE0),   # backward
+    ("beq x0, x0, .+0x7E0",     0x7E000063, None, None, 0x8E0),   # uses imm[10:5]
+    ("beq x0, x0, .+0x1E",      0x00000F63, None, None, 0x11E),   # uses imm[4:1]
+    ("beq x0, x0, .+0x800",     0x000000E3, None, None, 0x900),   # uses imm[11]
+]
+
+
+def run_control(name, tests):
+    for asm, word, rd, want, want_pc in tests:
+        model = RiscvModel(bytes(0x100) + word.to_bytes(4, "little"))
+        model.pc = 0x100
+        model.regs[2], model.regs[3], model.regs[4] = 0xFFFF_FFFB, 3, 0x205
+        commit = model.step()
+        assert commit.rd == rd, f"{asm}: register expected {rd}, got {commit.rd}"
+        if rd is not None:
+            assert commit.rd_data == want, f"{asm}: expected {want:#010x}, got {commit.rd_data:#010x}"
+        assert model.pc == want_pc, f"{asm}: next pc expected {want_pc:#x}, got {model.pc:#x}"
+    print(f"{name}: PASS ({len(tests)} instructions)")
+
+
 if __name__ == "__main__":
     run("math", MATH)
+    run_control("jumps and branches", CONTROL)
