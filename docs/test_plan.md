@@ -113,3 +113,16 @@ Addresses are aligned: multiples of 2 for halfwords, multiples of 4 for words.
 | T1 | First program | Modules connected wrongly, PC not advancing or not reset | program.hex: addi, addi, add, sw | PC every cycle, final registers and memory | test_first_program |
 | T2 | Loop and function call | Branch or jump goes to the wrong place, wrong return address, lui/auipc/load picks the wrong mux input | programs/loop_call.S: bne loop, jal, jalr, beq, sw, lw, lui, auipc | PC every cycle against the expected path, final registers and memory | test_loop_call |
 | T3 | Signed bytes | lb not sign-extending, blt comparing as unsigned, srai shifting in zeros, sb writing the wrong byte | programs/array_stats.S: sb, lb, blt, srai on 10, -3, 7, -20 | Hand-calculated max, sum and average, and the stored word | test_array_stats |
+| T4 | Commit log | Wrong instruction reported, a write to x0 reported, commits during reset | loop_call.S | Number of commits, and 9 log entries worked out by hand | test_commit_log |
+| T5 | Core against the reference model | Any instruction with a wrong result, wrong next PC or wrong store | Every program in programs/ | tb/riscv_model.py: pc, instruction, rd and value after every instruction, whole memory at the end | test_against_model |
+
+## Reference model
+
+These check tb/riscv_model.py by itself, without the core. Machine code comes from the assembler.
+
+| ID | Feature | What could go wrong | Stimulus | Checker | Test |
+|----|---------|---------------------|----------|---------|------|
+| M1 | Math | addi with bit 30 set read as sub, result not cut to 32 bits, x0 written | 24 instructions | Values worked out by hand | math |
+| M2 | Jumps, branches, lui, auipc | Signed and unsigned swapped, wrong immediate bits, jalr bit 0 not cleared | 30 instructions, forward and backward | Register written and next PC, worked out by hand | jumps and branches |
+| M3 | Loads | Wrong byte order, missing sign extension | 9 instructions on the bytes 0A FD 07 EC | Values worked out by hand | loads |
+| M4 | Stores | Wrong byte written, neighbours changed, wrong S-type offset | 6 instructions | Whole memory | stores |

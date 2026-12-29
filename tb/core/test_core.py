@@ -11,6 +11,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly
 
 from commit_log import collect_commits
+from riscv_model import RiscvModel
 
 
 @cocotb.test()
@@ -152,3 +153,44 @@ async def test_commit_log(dut):
     ]:
         got = (log[i].pc, log[i].instr, log[i].rd, log[i].rd_data)
         assert got == (pc, instr, rd, data), f"instruction {i}: got {log[i]}"
+
+
+def clear_registers_and_memory(dut):
+    """Start from zeros, like the model. Earlier tests leave old values behind."""
+    for i in range(1, 32):
+        dut.u_regfile.regs[i].value = 0
+    for i in range(1024):
+        dut.u_dmem.mem[i].value = 0
+
+
+# Every programs/*.S file is run here automatically.
+PROGRAMS = sorted(path.stem for path in (Path(__file__).parent / "programs").glob("*.S"))
+
+
+@cocotb.test()
+@cocotb.parametrize(program=PROGRAMS)
+async def test_against_model(dut, program):
+    """The core and the reference model must agree after every instruction."""
+    dut.rst.value = 1
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
+    await FallingEdge(dut.clk)
+    load_program(dut, program)
+    clear_registers_and_memory(dut)
+    await FallingEdge(dut.clk)
+    dut.rst.value = 0
+
+    log = await collect_commits(dut)
+
+    code = (Path(__file__).parent / "programs" / f"{program}.bin").read_bytes()
+    model = RiscvModel(code)
+    for i, got in enumerate(log):
+        want = model.step()
+        assert got == want, f"{program}, instruction {i}:\n  core:  {got}\n  model: {want}"
+
+    # The log does not show stores yet, so compare the whole memory at the end.
+    for i in range(1024):
+        got = int(dut.u_dmem.mem[i].value)
+        want = int.from_bytes(model.mem[4 * i : 4 * i + 4], "little")
+        assert got == want, f"{program}, memory address {4 * i}: core {got:#010x}, model {want:#010x}"
+
+    dut._log.info(f"{program}: {len(log)} instructions match the model")

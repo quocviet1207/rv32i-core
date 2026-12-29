@@ -7,10 +7,13 @@ Registers are kept as unsigned 32-bit numbers (0 to 0xFFFFFFFF), like in hardwar
 from commit_log import Commit
 
 MASK = 0xFFFF_FFFF
+MEM_SIZE = 4096          # data memory, in bytes
 
 # Opcodes: instr[6:0]
 R_TYPE = 0b0110011       # add, sub, and, ...
 I_TYPE = 0b0010011       # addi, andi, slli, ...
+LOAD   = 0b0000011       # lb, lh, lw, lbu, lhu
+STORE  = 0b0100011       # sb, sh, sw
 LUI    = 0b0110111
 AUIPC  = 0b0010111
 JAL    = 0b1101111
@@ -32,6 +35,15 @@ def bits(instr, high, low):
 def imm_u(instr):
     """lui, auipc: the upper 20 bits, and the lower 12 are 0."""
     return instr & 0xFFFF_F000
+
+
+def imm_s(instr):
+    """Stores: 12 bits, in two parts."""
+    imm = (
+        bits(instr, 31, 25) << 5      # imm[11:5] = instr[31:25]
+        | bits(instr, 11, 7) << 0    # imm[4:0]  = instr[11:7]
+    )
+    return sign_extend(imm, 12)
 
 
 def imm_j(instr):
@@ -88,11 +100,28 @@ class RiscvModel:
         self.program = program
         self.pc = 0
         self.regs = [0] * 32
+        self.mem = bytearray(MEM_SIZE)   # one entry per byte
 
     def write_reg(self, rd, value):
         """Save a 32-bit value. Writes to x0 are ignored."""
         if rd != 0x0:
             self.regs[rd] = value & MASK
+
+    def check_address(self, addr, size):
+        """The core's memory is 4 KB, and only aligned addresses are supported."""
+        if addr % size != 0 or addr + size > MEM_SIZE:
+            raise ValueError(f"pc={self.pc:#x}: bad address {addr:#x} for {size} bytes")
+
+    def read_mem(self, addr, size):
+        """Read `size` bytes, starting at addr, as one unsigned number."""
+        self.check_address(addr, size)
+        return int.from_bytes(self.mem[addr : addr + size], "little")
+
+    def write_mem(self, addr, size, value):
+        """Store the lowest `size` bytes of value, starting at addr."""
+        self.check_address(addr, size)
+        lowest = value & ((1 << (8 * size)) - 1)
+        self.mem[addr : addr + size] = lowest.to_bytes(size, "little")
 
     def step(self):
         """Run one instruction. Returns the Commit the core should report."""
@@ -124,6 +153,22 @@ class RiscvModel:
             if funct3 != 0b101:              # only srli and srai use bit 30
                 bit30 = 0
             value = alu_model(funct3, bit30, a, imm)
+
+        elif opcode == LOAD:
+            imm = sign_extend(instr >> 20, 12)
+            addr = (a + imm) & MASK
+            size = 1 << (funct3 & 0b011)     # 1, 2 or 4 bytes
+            raw = self.read_mem(addr, size)
+            if funct3 in (0b000, 0b001):     # lb, lh
+                value = sign_extend(raw, size * 8)    # how many bits is `size` bytes?
+            else:                            # lw, lbu, lhu
+                value = raw
+
+        elif opcode == STORE:
+            imm = imm_s(instr)
+            addr = (a + imm) & MASK
+            size = 1 << (funct3 & 0b011)     # 1, 2 or 4 bytes
+            self.write_mem(addr, size, b)
 
         elif opcode == LUI:
             value = imm_u(instr)

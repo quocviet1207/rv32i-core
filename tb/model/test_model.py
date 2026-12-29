@@ -97,6 +97,66 @@ def run_control(name, tests):
     print(f"{name}: PASS ({len(tests)} instructions)")
 
 
+# Memory starts with the array_stats.S bytes at address 32: 0A FD 07 EC
+# x2 = 32, x3 = 0x89ABCDEF, x4 = 36
+ARRAY = bytes([0x0A, 0xFD, 0x07, 0xEC])
+
+# (instruction, machine code, register written, expected value)
+LOADS = [
+    ("lb x5, 33(x0)",     0x02100283, 5, 0xFFFFFFFD),
+    ("lbu x5, 33(x0)",    0x02104283, 5, 0xFD),
+    ("lh x5, 34(x0)",     0x02201283, 5, 0xFFFFEC07),
+    ("lhu x5, 34(x0)",    0x02205283, 5, 0xEC07),
+    ("lw x5, 32(x0)",     0x02002283, 5, 0xEC07FD0A),
+    ("lb x5, 34(x0)",     0x02200283, 5, 7),   # positive: the upper bits are 0
+    ("lh x5, 0(x2)",      0x00011283, 5, 0xFFFFFD0A),
+    ("lw x5, -4(x4)",     0xFFC22283, 5, 0xEC07FD0A),   # negative offset
+    ("lb x0, 33(x0)",     0x02100003, None, None),   # x0 is never written
+]
+
+# (instruction, machine code, first address written, expected bytes)
+STORES = [
+    ("sb x3, 1(x2)",      0x003100A3, 33, "EF"),
+    ("sh x3, 2(x2)",      0x00311123, 34, "EF CD"),
+    ("sw x3, 0(x2)",      0x00312023, 32, "EF CD AB 89"),
+    ("sw x3, -4(x4)",     0xFE322E23, 32, "EF CD AB 89"),
+    ("sb x3, 31(x0)",     0x00300FA3, 31, "EF"),
+    ("sw x3, 1024(x0)",   0x40302023, 1024, "EF CD AB 89"),
+]
+
+
+def memory_model(word):
+    model = RiscvModel(word.to_bytes(4, "little"))
+    model.regs[2], model.regs[3], model.regs[4] = 32, 0x89AB_CDEF, 36
+    model.mem[32:36] = ARRAY
+    return model
+
+
+def run_loads(name, tests):
+    for asm, word, rd, want in tests:
+        commit = memory_model(word).step()
+        assert commit.rd == rd, f"{asm}: register expected {rd}, got {commit.rd}"
+        if rd is not None:
+            assert commit.rd_data == want, f"{asm}: expected {want:#010x}, got {commit.rd_data:#010x}"
+    print(f"{name}: PASS ({len(tests)} instructions)")
+
+
+def run_stores(name, tests):
+    for asm, word, addr, data in tests:
+        model = memory_model(word)
+        want = bytearray(model.mem)
+        data = bytes.fromhex(data)
+        want[addr : addr + len(data)] = data
+        commit = model.step()
+        assert commit.rd is None, f"{asm}: a store must not write a register"
+        for i, (got, exp) in enumerate(zip(model.mem, want)):
+            assert got == exp, f"{asm}: address {i} expected {exp:02X}, got {got:02X}"
+        assert len(model.mem) == len(want), f"{asm}: the memory changed size"
+    print(f"{name}: PASS ({len(tests)} instructions)")
+
+
 if __name__ == "__main__":
     run("math", MATH)
     run_control("jumps and branches", CONTROL)
+    run_loads("loads", LOADS)
+    run_stores("stores", STORES)
