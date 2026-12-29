@@ -8,7 +8,9 @@ from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import FallingEdge
+from cocotb.triggers import FallingEdge, ReadOnly
+
+from commit_log import collect_commits
 
 
 @cocotb.test()
@@ -115,3 +117,38 @@ async def test_array_stats(dut):
     got = int(dut.u_dmem.mem[8].value)
     want = 0xEC07FD0A
     assert got == want, f"array: expected {want:#010x}, got {got:#010x}"
+
+
+@cocotb.test()
+async def test_commit_log(dut):
+    """The commit log of loop_call.S must say what each instruction did."""
+    dut.rst.value = 1
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
+    await FallingEdge(dut.clk)
+    load_program(dut, "loop_call")
+    await FallingEdge(dut.clk)
+    await ReadOnly()
+    assert int(dut.commit_valid.value) == 0, "nothing may commit during reset"
+    await FallingEdge(dut.clk)
+    dut.rst.value = 0
+
+    log = await collect_commits(dut)
+    for commit in log:
+        dut._log.info(str(commit))
+
+    assert len(log) == 29, f"expected 29 instructions, got {len(log)}"
+
+    # (position in the log, pc, instr, rd, rd_data), worked out from loop_call.S
+    for i, pc, instr, rd, data in [
+        (0, 0x00, 0x00500293, 5, 5),                # addi x5, x0, 5
+        (3, 0x0C, 0x00530333, 6, 5),                # add: sum = 5
+        (4, 0x10, 0xFFF28293, 5, 4),                # addi: i = 4
+        (5, 0x14, 0xFE029CE3, None, None),          # bne writes no register
+        (18, 0x18, 0x00602023, None, None),         # sw writes no register
+        (20, 0x20, 0x020000EF, 1, 0x24),            # jal saves the return address
+        (21, 0x40, 0x00A50533, 10, 30),             # add in the function
+        (22, 0x44, 0x00008067, None, None),         # jalr x0: x0 is never written
+        (24, 0x28, 0x00402383, 7, 30),              # lw
+    ]:
+        got = (log[i].pc, log[i].instr, log[i].rd, log[i].rd_data)
+        assert got == (pc, instr, rd, data), f"instruction {i}: got {log[i]}"

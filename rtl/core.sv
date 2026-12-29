@@ -1,7 +1,14 @@
 module core (
     input logic clk,
-    input logic rst
+    input logic rst,
     
+    // Commit log: what the finished instruction did
+    output logic        commit_valid,
+    output logic [31:0] commit_pc,
+    output logic [31:0] commit_instr,
+    output logic        commit_rd_we,
+    output logic [4:0]  commit_rd_addr,
+    output logic [31:0] commit_rd_data
 );
 
   logic [31:0] pc;
@@ -109,5 +116,13 @@ module core (
       .pc_plus4  (pc_plus4),
       .next_pc   (next_pc)
   );
+  
+    // Commit log
+  assign commit_valid   = !rst;           // 1 when not in reset
+  assign commit_pc      = pc;
+  assign commit_instr   = instr;
+  assign commit_rd_we   = reg_write && (instr[11:7] != 5'd0);
+  assign commit_rd_addr = instr[11:7];
+  assign commit_rd_data = wb_data;
 
 endmodule
