@@ -155,6 +155,52 @@ async def test_commit_log(dut):
         assert got == (pc, instr, rd, data), f"instruction {i}: got {log[i]}"
 
 
+@cocotb.test()
+async def test_all_ops(dut):
+    """The 23 instructions in all_ops.S, with results worked out by hand."""
+    dut.rst.value = 1
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
+    await FallingEdge(dut.clk)
+    load_program(dut, "all_ops")
+    await FallingEdge(dut.clk)
+    dut.rst.value = 0
+
+    await run_until_done(dut)
+
+        # x1 = -20, x2 = 5. Worked out by hand.
+    for name, reg, want in [
+        ("sub", 10, -25),
+        ("sll", 11, 0xFFFFFD80),
+        ("slt", 12, 1),
+        ("sltu", 13, 1),
+        ("xor", 14, 0xFFFFFFE9),
+        ("srl", 15, 0x07FFFFFF),
+        ("sra", 16, 0xFFFFFFFF),
+        ("or", 17, 0xFFFFFFED),
+        ("and", 18, 0x00000004),
+        ("slti", 19, 1),
+        ("sltiu", 20, 1),
+        ("xori", 21, 0xFFFFFFFA),
+        ("ori", 22, 0xFFFFFFEF),
+        ("andi", 23, 0x0000000C),
+        ("slli", 24, 0x00000050),
+        ("srli", 25, 0x0000000F),
+        ("lh", 26, 0xFFFFFFEC),
+        ("lhu", 27, 0x0000FFEC),
+        ("lbu", 28, 0x000000FF),
+        ("branches that should be taken but were not", 30, 0),
+        ("branches not taken", 31, 3),
+    ]:
+        got = int(dut.u_regfile.regs[reg].value)
+        want &= 0xFFFFFFFF      # so that -25 and 0xFFFFFFE7 mean the same
+        assert got == want, f"{name} (x{reg}): expected {want:#010x}, got {got:#010x}"
+
+    # The two halfwords saved by sh, packed into the word at address 64
+    got = int(dut.u_dmem.mem[16].value)
+    want = 0x0005FFEC
+    assert got == want, f"sh: expected {want:#010x}, got {got:#010x}"
+
+
 def clear_registers_and_memory(dut):
     """Start from zeros, like the model. Earlier tests leave old values behind."""
     for i in range(1, 32):
@@ -194,3 +240,31 @@ async def test_against_model(dut, program):
         assert got == want, f"{program}, memory address {4 * i}: core {got:#010x}, model {want:#010x}"
 
     dut._log.info(f"{program}: {len(log)} instructions match the model")
+
+
+def instruction_kind(instr):
+    """The fields that tell one instruction from another."""
+    opcode = instr & 0x7F
+    funct3 = (instr >> 12) & 7
+    if opcode in (0x37, 0x17, 0x6F):                          # lui, auipc, jal
+        return (opcode,)
+    if opcode == 0x33 or (opcode == 0x13 and funct3 == 5):    # add/sub, srl/sra, srli/srai
+        return (opcode, funct3, instr >> 30 & 1)
+    return (opcode, funct3)
+
+
+@cocotb.test()
+async def test_programs_use_all_instructions(dut):
+    """Together, the programs must run all 37 instructions of the core.
+
+    Counted with the model. test_against_model checks that the core does the same.
+    """
+    seen = set()
+    for program in PROGRAMS:
+        model = RiscvModel((Path(__file__).parent / "programs" / f"{program}.bin").read_bytes())
+        last_pc = None
+        while model.pc != last_pc:                            # stop at the jump to itself
+            last_pc = model.pc
+            seen.add(instruction_kind(model.step().instr))
+    dut._log.info(f"{len(seen)} of 37 instructions used by the programs")
+    assert len(seen) == 37, f"only {len(seen)} of 37 instructions are used"
