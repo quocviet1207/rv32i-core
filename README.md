@@ -2,6 +2,12 @@
 
 A 5-stage pipelined RV32I core in SystemVerilog with a cocotb verification environment. Work in progress.
 
+## Single-cycle datapath
+
+The single-cycle version runs all 37 supported RV32I instructions, including compiled C. The pipeline is next.
+
+![Single-cycle datapath](docs/datapath.svg)
+
 ## Quick start (Ubuntu 24.04 / WSL2)
 
     bash scripts/install_tools.sh

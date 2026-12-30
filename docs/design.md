@@ -27,7 +27,7 @@ How the core is built: what it executes, how instructions are encoded, and what 
 | PC logic | `rtl/pc_logic.sv` | Built and tested |
 | Instruction memory | `rtl/imem.sv` | Built and tested |
 | Data memory | `rtl/dmem.sv` | Built and tested |
-| Top level | `rtl/core.sv` | In progress |
+| Top level | `rtl/core.sv` | Single-cycle version done |
 
 ## 2. Instruction formats
 
@@ -291,7 +291,7 @@ Combinational. Gives `pc_plus4` and the address of the next instruction:
 
 `funct3` gives the size, and for loads whether to sign-extend. Misaligned addresses are not supported.
 
-## 5. Single-cycle datapath (*planned*)
+## 5. Single-cycle datapath
 
 Every instruction finishes in one clock cycle:
 
@@ -301,9 +301,9 @@ Every instruction finishes in one clock cycle:
 4. Load from or store to data memory, if needed.
 5. Write the result to `rd` and update the PC at the clock edge.
 
-![Planned single-cycle datapath](datapath.svg)
+![Single-cycle datapath](datapath.svg)
 
-This is the plan. The diagram will be updated to match the RTL once the core is built.
+The diagram is drawn from `rtl/core.sv` and uses its signal names.
 
 ## 6. Design decisions
 
