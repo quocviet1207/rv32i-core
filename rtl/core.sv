@@ -8,7 +8,10 @@ module core (
     output logic [31:0] commit_instr,
     output logic        commit_rd_we,
     output logic [4:0]  commit_rd_addr,
-    output logic [31:0] commit_rd_data
+    output logic [31:0] commit_rd_data,
+    output logic        commit_mem_we,
+    output logic [31:0] commit_mem_addr,
+    output logic [31:0] commit_mem_data
 );
 
   logic [31:0] pc;
@@ -124,5 +127,9 @@ module core (
   assign commit_rd_we   = reg_write && (instr[11:7] != 5'd0);
   assign commit_rd_addr = instr[11:7];
   assign commit_rd_data = wb_data;
-
+	
+	
+  assign commit_mem_we   = mem_write;
+  assign commit_mem_addr = alu_result;
+  assign commit_mem_data = rs2_data;
 endmodule

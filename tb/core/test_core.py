@@ -154,6 +154,10 @@ async def test_commit_log(dut):
         got = (log[i].pc, log[i].instr, log[i].rd, log[i].rd_data)
         assert got == (pc, instr, rd, data), f"instruction {i}: got {log[i]}"
 
+    # The program has two stores: sw x6, 0(x0) and sw x10, 4(x0)
+    stores = [(c.pc, c.mem_addr, c.mem_data) for c in log if c.mem_addr is not None]
+    assert stores == [(0x18, 0, 15), (0x24, 4, 30)], f"got {stores}"
+
 
 @cocotb.test()
 async def test_all_ops(dut):
@@ -233,7 +237,8 @@ async def test_against_model(dut, program):
         want = model.step()
         assert got == want, f"{program}, instruction {i}:\n  core:  {got}\n  model: {want}"
 
-    # The log does not show stores yet, so compare the whole memory at the end.
+    # The log shows what the core sends to the memory. Comparing the whole memory
+    # at the end checks that the memory saved it correctly.
     for i in range(1024):
         got = int(dut.u_dmem.mem[i].value)
         want = int.from_bytes(model.mem[4 * i : 4 * i + 4], "little")

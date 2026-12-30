@@ -37,6 +37,7 @@ _start:
         lh   x26, 0(x5)         # x26 = halfword at 64, signed
         lhu  x27, 0(x5)         # x27 = halfword at 64, unsigned
         lbu  x28, 1(x5)         # x28 = byte at 65, unsigned
+        sw   x2, -32(x5)        # save the whole word x2 at address 32, using x5
 
         # Part 4a: these branches must be taken, so they skip the error line
         bltu x2, x1, t1         # to t1 if x2 < x1, unsigned

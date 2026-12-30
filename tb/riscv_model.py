@@ -4,7 +4,7 @@ Written from the RISC-V spec, not from the RTL, so it does not copy RTL bugs.
 Registers are kept as unsigned 32-bit numbers (0 to 0xFFFFFFFF), like in hardware.
 """
 
-from commit_log import Commit
+from commit_log import Commit, stored_bytes
 
 MASK = 0xFFFF_FFFF
 MEM_SIZE = 4096          # data memory, in bytes
@@ -143,6 +143,7 @@ class RiscvModel:
 
         # Execute
         value = None                         # what to save in rd (None = nothing)
+        mem_addr = mem_data = None           # what a store writes (None = not a store)
         next_pc = pc + 4
 
         if opcode == R_TYPE:
@@ -169,6 +170,7 @@ class RiscvModel:
             addr = (a + imm) & MASK
             size = 1 << (funct3 & 0b011)     # 1, 2 or 4 bytes
             self.write_mem(addr, size, b)
+            mem_addr, mem_data = addr, stored_bytes(instr, b)
 
         elif opcode == LUI:
             value = imm_u(instr)
@@ -203,4 +205,6 @@ class RiscvModel:
             instr=instr,
             rd=rd if wrote else None,
             rd_data=self.regs[rd] if wrote else None,
+            mem_addr=mem_addr,
+            mem_data=mem_data,
         )

@@ -113,8 +113,10 @@ Addresses are aligned: multiples of 2 for halfwords, multiples of 4 for words.
 | T1 | First program | Modules connected wrongly, PC not advancing or not reset | program.hex: addi, addi, add, sw | PC every cycle, final registers and memory | test_first_program |
 | T2 | Loop and function call | Branch or jump goes to the wrong place, wrong return address, lui/auipc/load picks the wrong mux input | programs/loop_call.S: bne loop, jal, jalr, beq, sw, lw, lui, auipc | PC every cycle against the expected path, final registers and memory | test_loop_call |
 | T3 | Signed bytes | lb not sign-extending, blt comparing as unsigned, srai shifting in zeros, sb writing the wrong byte | programs/array_stats.S: sb, lb, blt, srai on 10, -3, 7, -20 | Hand-calculated max, sum and average, and the stored word | test_array_stats |
-| T4 | Commit log | Wrong instruction reported, a write to x0 reported, commits during reset | loop_call.S | Number of commits, and 9 log entries worked out by hand | test_commit_log |
-| T5 | Core against the reference model | Any instruction with a wrong result, wrong next PC or wrong store | Every program in programs/ | tb/riscv_model.py: pc, instruction, rd and value after every instruction, whole memory at the end | test_against_model |
+| T4 | Commit log | Wrong instruction reported, a write to x0 reported, commits during reset, a store missing or wrong | loop_call.S | Number of commits, 9 log entries and both stores worked out by hand | test_commit_log |
+| T5 | Core against the reference model | Any instruction with a wrong result, wrong next PC or wrong store | Every program in programs/ | tb/riscv_model.py: pc, instruction, rd and value, store address and data after every instruction, whole memory at the end | test_against_model |
+| T6 | The 23 instructions not used by T1 to T3 | Signed and unsigned swapped, wrong shift, wrong halfword or byte, wrong branch decision | programs/all_ops.S: x1 = -20, x2 = 5 | 21 register values and one stored word, worked out by hand | test_all_ops |
+| T7 | Instruction coverage | An instruction that no program uses | Every program in programs/ | All 37 instructions used at least once | test_programs_use_all_instructions |
 
 ## Reference model
 
