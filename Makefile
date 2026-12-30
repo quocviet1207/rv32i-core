@@ -39,7 +39,7 @@ waves:
 
 clean:
 	rm -rf tb/*/sim_build tb/*/results.xml tb/*/*.fst tb/*/*.vcd tb/*/__pycache__
-	rm -f tb/*/programs/*.elf tb/*/programs/*.bin tb/*/programs/*.dis
+	rm -f tb/*/programs/*.elf tb/*/programs/*.bin tb/*/programs/*.dis tb/*/programs/*.data
 
 save:
 	@test -n "$(m)" || { echo "usage: make save m='what changed'"; exit 1; }

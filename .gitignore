@@ -11,3 +11,4 @@ coverage.dat
 *.hex
 !tb/**/program.hex
 *.dis
+*.data

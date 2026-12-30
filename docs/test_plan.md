@@ -117,6 +117,7 @@ Addresses are aligned: multiples of 2 for halfwords, multiples of 4 for words.
 | T5 | Core against the reference model | Any instruction with a wrong result, wrong next PC or wrong store | Every program in programs/ | tb/riscv_model.py: pc, instruction, rd and value, store address and data after every instruction, whole memory at the end | test_against_model |
 | T6 | The 23 instructions not used by T1 to T3 | Signed and unsigned swapped, wrong shift, wrong halfword or byte, wrong branch decision | programs/all_ops.S: x1 = -20, x2 = 5 | 21 register values and one stored word, worked out by hand | test_all_ops |
 | T7 | Instruction coverage | An instruction that no program uses | Every program in programs/ | All 37 instructions used at least once | test_programs_use_all_instructions |
+| T8 | Compiled C | Function calls, stack, globals, compiler-made instruction sequences | programs/sort.c: bubble sort of 6 signed numbers | Sorted array, number of swaps, stack pointer restored; T5 also checks every instruction | test_sort |
 
 ## Reference model
 

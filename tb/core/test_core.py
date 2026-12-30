@@ -38,11 +38,33 @@ async def test_first_program(dut):
     assert got == want, f"memory address 0: expected {want}, got {got}"
 
 
+PROGRAM_DIR = Path(__file__).parent / "programs"
+DATA_START = 0x100       # where a C program's globals start: see c_support/link.ld
+
+
+def read_program(name):
+    """The code of a program, and the starting values of its globals (C only)."""
+    code = (PROGRAM_DIR / f"{name}.bin").read_bytes()
+    data_file = PROGRAM_DIR / f"{name}.data"
+    data = data_file.read_bytes() if (PROGRAM_DIR / f"{name}.c").exists() else b""
+    return code, data
+
+
 def load_program(dut, name):
-    """Write programs/<name>.bin into the instruction memory, one word at a time."""
-    data = (Path(__file__).parent / "programs" / f"{name}.bin").read_bytes()
+    """Write a program into the core's memories, one word at a time."""
+    code, data = read_program(name)
+    for i in range(0, len(code), 4):
+        dut.u_imem.mem[i // 4].value = int.from_bytes(code[i : i + 4], "little")
     for i in range(0, len(data), 4):
-        dut.u_imem.mem[i // 4].value = int.from_bytes(data[i : i + 4], "little")
+        dut.u_dmem.mem[(DATA_START + i) // 4].value = int.from_bytes(data[i : i + 4], "little")
+
+
+def new_model(name):
+    """A reference model with the same program loaded."""
+    code, data = read_program(name)
+    model = RiscvModel(code)
+    model.mem[DATA_START : DATA_START + len(data)] = data
+    return model
 
 
 async def run_until_done(dut, max_cycles=200):
@@ -213,8 +235,38 @@ def clear_registers_and_memory(dut):
         dut.u_dmem.mem[i].value = 0
 
 
-# Every programs/*.S file is run here automatically.
-PROGRAMS = sorted(path.stem for path in (Path(__file__).parent / "programs").glob("*.S"))
+@cocotb.test()
+async def test_sort(dut):
+    """The first C program: sort.c must sort 5, -3, 9, 0, -8, 2."""
+    dut.rst.value = 1
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
+    await FallingEdge(dut.clk)
+    clear_registers_and_memory(dut)
+    load_program(dut, "sort")
+    await FallingEdge(dut.clk)
+    dut.rst.value = 0
+
+    log = await collect_commits(dut)
+
+    want = [-8, -3, 0, 2, 5, 9]           # fill in: the sorted list
+    assert want is not ..., "fill in the sorted list"
+    got = [dut.u_dmem.mem[DATA_START // 4 + i].value.to_signed() for i in range(6)]
+    assert got == want, f"numbers: expected {want}, got {got}"
+
+    # main returns the number of swaps. A C function returns its result in a0 (x10).
+    want = 9           # fill in: count the swaps by hand
+    assert want is not ..., "fill in the number of swaps"
+    got = int(dut.u_regfile.regs[10].value)
+    assert got == want, f"swaps: expected {want}, got {got}"
+
+    # The stack pointer (x2) must be back where it started.
+    got = int(dut.u_regfile.regs[2].value)
+    assert got == 4096, f"stack pointer: expected 4096, got {got}"
+    dut._log.info(f"sort.c: {len(log)} instructions")
+
+
+# Every program in programs/ is run here automatically.
+PROGRAMS = sorted(path.stem for path in PROGRAM_DIR.iterdir() if path.suffix in (".S", ".c"))
 
 
 @cocotb.test()
@@ -224,15 +276,14 @@ async def test_against_model(dut, program):
     dut.rst.value = 1
     cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
     await FallingEdge(dut.clk)
-    load_program(dut, program)
     clear_registers_and_memory(dut)
+    load_program(dut, program)
     await FallingEdge(dut.clk)
     dut.rst.value = 0
 
     log = await collect_commits(dut)
 
-    code = (Path(__file__).parent / "programs" / f"{program}.bin").read_bytes()
-    model = RiscvModel(code)
+    model = new_model(program)
     for i, got in enumerate(log):
         want = model.step()
         assert got == want, f"{program}, instruction {i}:\n  core:  {got}\n  model: {want}"
@@ -266,7 +317,7 @@ async def test_programs_use_all_instructions(dut):
     """
     seen = set()
     for program in PROGRAMS:
-        model = RiscvModel((Path(__file__).parent / "programs" / f"{program}.bin").read_bytes())
+        model = new_model(program)
         last_pc = None
         while model.pc != last_pc:                            # stop at the jump to itself
             last_pc = model.pc

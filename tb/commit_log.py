@@ -33,7 +33,7 @@ def stored_bytes(instr, value):
     return value & ((1 << (8 * size)) - 1)
 
 
-async def collect_commits(dut, max_cycles=1000):
+async def collect_commits(dut, max_cycles=10000):
     """Record commits until an instruction jumps to itself. Call it right after
     releasing reset, on a falling clock edge."""
     log = []
