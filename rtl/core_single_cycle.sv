@@ -1,4 +1,4 @@
-module core (
+module core_single_cycle (
     input logic clk,
     input logic rst,
     
@@ -24,26 +24,11 @@ module core (
   logic [31:0] next_pc, pc_plus4;
   logic        taken;
   
-  // IF/ID pipeline register
-logic [31:0] pc_id, pc_plus4_id, instr_id;
-logic        valid_id;
-
   // PC register
   always_ff @(posedge clk) begin
-    if (rst) pc <= 32'd0;
-    else     pc <= next_pc;
+    if (rst) pc <= 32'd0;           
+    else     pc <= next_pc;     
   end
-
-always_ff @(posedge clk) begin
-  if (rst) begin
-    valid_id <= 1'b0;          // reset: no real instruction in ID yet
-  end else begin
-    valid_id    <= 1'b1;       // we fetched a real instruction
-    pc_id       <= pc;         // its address
-    pc_plus4_id <= pc_plus4;   // its address + 4
-    instr_id    <= instr;      // the instruction itself
-  end
-end
 
   imem u_imem (
       .addr (pc),

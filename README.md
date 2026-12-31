@@ -4,9 +4,9 @@ A 5-stage pipelined RV32I core in SystemVerilog with a cocotb verification envir
 
 ## Single-cycle datapath
 
-The single-cycle version runs all 37 supported RV32I instructions, including compiled C. The pipeline is next.
+The single-cycle version runs all 37 supported RV32I instructions, including compiled C. The pipeline is in progress in `rtl/core_pipelining.sv` ([plan](docs/pipeline.md)).
 
-![Single-cycle datapath](docs/datapath.svg)
+![Single-cycle datapath](docs/datapath_single_cycle.svg)
 
 ## Quick start (Ubuntu 24.04 / WSL2)
 
@@ -19,9 +19,11 @@ The single-cycle version runs all 37 supported RV32I instructions, including com
 
 | Path | Contents |
 |------|----------|
-| rtl/ | Synthesizable SystemVerilog |
+| rtl/core_single_cycle.sv | Single-cycle core, finished |
+| rtl/core_pipelining.sv | 5-stage pipeline, in progress |
+| rtl/ (other files) | Modules that both cores use |
 | tb/ | cocotb tests, one directory per module |
-| sw/ | Assembly and C programs for the core |
+| tb/programs/ | Assembly and C programs that run on both cores |
 | fpga/ | Tang Nano 20K build |
 | docs/ | [Design](docs/design.md), [test plan](docs/test_plan.md) and [bug log](docs/bug_log.md) |
 

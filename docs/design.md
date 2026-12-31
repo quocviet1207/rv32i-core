@@ -27,7 +27,8 @@ How the core is built: what it executes, how instructions are encoded, and what 
 | PC logic | `rtl/pc_logic.sv` | Built and tested |
 | Instruction memory | `rtl/imem.sv` | Built and tested |
 | Data memory | `rtl/dmem.sv` | Built and tested |
-| Top level | `rtl/core.sv` | Single-cycle version done |
+| Single-cycle core | `rtl/core_single_cycle.sv` | Built and tested |
+| Pipelining core | `rtl/core_pipelining.sv` | In progress, see the [pipeline plan](pipeline.md) |
 
 ## 2. Instruction formats
 
@@ -301,9 +302,9 @@ Every instruction finishes in one clock cycle:
 4. Load from or store to data memory, if needed.
 5. Write the result to `rd` and update the PC at the clock edge.
 
-![Single-cycle datapath](datapath.svg)
+![Single-cycle datapath](datapath_single_cycle.svg)
 
-The diagram is drawn from `rtl/core.sv` and uses its signal names.
+The diagram is drawn from `rtl/core_single_cycle.sv` and uses its signal names.
 
 ## 6. Design decisions
 

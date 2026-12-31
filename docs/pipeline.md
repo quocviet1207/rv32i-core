@@ -1,5 +1,7 @@
 # 5-stage pipeline
 
+The core is in `rtl/core_pipelining.sv`.
+
 Status: the cut is planned. Next: add the pipeline registers.
 
 ## 1. Stages

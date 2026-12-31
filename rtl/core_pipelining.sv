@@ -1,0 +1,186 @@
+module core_pipelining (
+    input logic clk,
+    input logic rst,
+    
+    // Commit log: what the finished instruction did
+    output logic        commit_valid,
+    output logic [31:0] commit_pc,
+    output logic [31:0] commit_instr,
+    output logic        commit_rd_we,
+    output logic [4:0]  commit_rd_addr,
+    output logic [31:0] commit_rd_data,
+    output logic        commit_mem_we,
+    output logic [31:0] commit_mem_addr,
+    output logic [31:0] commit_mem_data
+);
+
+  logic [31:0] pc;
+  logic [31:0] instr;
+  logic [31:0] imm, rs1_data, rs2_data, wb_data;
+  logic        reg_write, alu_src, mem_read, mem_write, branch, jump, jalr;
+  logic [1:0]  alu_a_sel, wb_sel;
+  logic [3:0]  alu_op;
+  logic [31:0] alu_a, alu_b, alu_result, rd_data;
+  logic [31:0] next_pc, pc_plus4;
+  logic        taken;
+  
+  // IF/ID pipeline register
+logic [31:0] pc_id, pc_plus4_id, instr_id;
+logic        valid_id;
+
+  // PC register
+  always_ff @(posedge clk) begin
+    if (rst) pc <= 32'd0;
+    else     pc <= next_pc;
+  end
+
+always_ff @(posedge clk) begin
+  if (rst) begin
+    valid_id <= 1'b0;          // reset: no real instruction in ID yet
+  end else begin
+    valid_id    <= 1'b1;       // we fetched a real instruction
+    pc_id       <= pc;         // its address
+    pc_plus4_id <= pc_plus4;   // its address + 4
+    instr_id    <= instr;      // the instruction itself
+  end
+end
+
+  imem u_imem (
+      .addr (pc),
+      .instr(instr)
+  );
+  
+      decoder u_decoder (
+      .instr    (instr),
+      .reg_write(reg_write),
+      .alu_src  (alu_src),
+      .alu_a_sel(alu_a_sel),
+      .mem_read(mem_read),
+      .mem_write(mem_write),
+      .wb_sel(wb_sel),
+      .branch(branch),
+      .jump(jump),
+      .jalr(jalr),
+      .alu_op   (alu_op)        
+  );
+
+  regfile u_regfile (
+      .clk     (clk),
+      .wr_en   (reg_write),     
+      .rs1_addr(instr[19:15]),
+      .rs2_addr(instr[24:20]),
+      .wr_addr (instr[11:7]),
+      .wr_data (wb_data),
+      .rs1_data(rs1_data),
+      .rs2_data(rs2_data)
+  );
+
+    immgen u_immgen (
+      .instr(instr),
+      .imm  (imm)
+  );
+  
+  // ID/EX pipeline register
+logic [31:0] pc_ex, pc_plus4_ex, instr_ex;
+logic [31:0] rs1_data_ex, rs2_data_ex, imm_ex;
+logic        valid_ex, reg_write_ex, mem_write_ex, mem_read_ex;
+logic        branch_ex, jump_ex, jalr_ex, alu_src_ex;
+logic [1:0]  alu_a_sel_ex, wb_sel_ex;
+logic [3:0]  alu_op_ex;
+
+always_ff @(posedge clk) begin
+  if (rst) begin
+    valid_ex <= 1'b0;
+  end else begin
+    valid_ex     <= valid_id;
+
+    // made in IF: the _id copy
+    pc_ex        <= pc_id;
+    pc_plus4_ex  <= pc_plus4_id;
+    instr_ex     <= instr_id;
+
+    // made in ID: the plain name
+    rs1_data_ex  <= rs1_data;
+    rs2_data_ex  <= rs2_data;
+    imm_ex       <= imm;
+    alu_src_ex   <= alu_src;
+    alu_a_sel_ex <= alu_a_sel;
+    alu_op_ex    <= alu_op;
+    branch_ex    <= branch;
+    jump_ex      <= jump;
+    jalr_ex      <= jalr;
+    mem_read_ex  <= mem_read;
+    mem_write_ex <= mem_write;
+    reg_write_ex <= reg_write;
+    wb_sel_ex    <= wb_sel;
+  end
+end
+
+    always_comb begin
+    // ALU input a
+    case (alu_a_sel)
+      2'd1:    alu_a = pc;       // auipc
+      2'd2:    alu_a = 0;       // lui
+      default: alu_a = rs1_data;
+    endcase
+
+    // ALU input b
+    alu_b = alu_src ? imm : rs2_data;
+
+    // Value saved in rd
+    case (wb_sel)
+      2'd1:    wb_data = rd_data;           // loads
+      2'd2:    wb_data = pc_plus4;     // jal, jalr
+      default: wb_data = alu_result;           // everything else
+    endcase
+  end
+  
+    alu u_alu (
+      .op    (alu_op),
+      .a     (alu_a),
+      .b     (alu_b),
+      .result(alu_result)
+  );
+
+  dmem u_dmem (
+      .clk      (clk),
+      .mem_read (mem_read),
+      .mem_write(mem_write),
+      .funct3   (instr[14:12]),
+      .addr     (alu_result),
+      .wr_data  (rs2_data),
+      .rd_data  (rd_data)
+  );
+
+  branch_cmp u_branch_cmp (
+      .rs1_data(rs1_data),
+      .rs2_data(rs2_data),
+      .funct3  (instr[14:12]),
+      .taken   (taken)
+  );
+
+  pc_logic u_pc_logic (
+      .pc        (pc),
+      .imm       (imm),
+      .alu_result(alu_result),
+      .branch    (branch),
+      .taken    (taken),
+      .jump    (jump),
+      .jalr    (jalr),
+      .pc_plus4  (pc_plus4),
+      .next_pc   (next_pc)
+  );
+  
+    // Commit log
+  assign commit_valid   = !rst;           // 1 when not in reset
+  assign commit_pc      = pc;
+  assign commit_instr   = instr;
+  assign commit_rd_we   = reg_write && (instr[11:7] != 5'd0);
+  assign commit_rd_addr = instr[11:7];
+  assign commit_rd_data = wb_data;
+	
+	
+  assign commit_mem_we   = mem_write;
+  assign commit_mem_addr = alu_result;
+  assign commit_mem_data = rs2_data;
+endmodule

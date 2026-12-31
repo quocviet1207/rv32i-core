@@ -1,7 +1,7 @@
 """Reads the core's commit log: what each finished instruction did.
 
 The core reports this on its commit_* outputs. Tests use only these outputs,
-so the same tests will still work after the core becomes a pipeline.
+so they work on both the single-cycle and the pipelining core.
 """
 
 from dataclasses import dataclass

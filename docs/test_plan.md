@@ -106,7 +106,9 @@ Addresses are aligned: multiples of 2 for halfwords, multiples of 4 for words.
 |----|---------|---------------------|----------|---------|------|
 | P1 | Program load and read | File not loaded, byte address used as word number | 4-instruction program, in order and jumping around | Words in program.hex | test_read_program |
 
-## core
+## Cores
+
+The single-cycle core runs all of these. The pipelining core runs T5. Programs are in tb/programs/.
 
 | ID | Feature | What could go wrong | Stimulus | Checker | Test |
 |----|---------|---------------------|----------|---------|------|

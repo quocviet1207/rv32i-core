@@ -26,11 +26,12 @@ test:
 test-all:
 	@set -e; for t in $(TESTS); do $(MAKE) test M=$$t; done
 
+# Checks every file, even after one has warnings.
 lint:
-	@set -e; for f in $(wildcard rtl/*.sv); do \
+	@failed=0; for f in $(wildcard rtl/*.sv); do \
 	  echo "lint $$f"; \
-	  verilator --lint-only -Wall -Irtl --top-module $$(basename $$f .sv) $$f; \
-	done
+	  verilator --lint-only -Wall -Irtl --top-module $$(basename $$f .sv) $$f || failed=1; \
+	done; exit $$failed
 
 # The leading '-' opens the waves even when a test fails, which is when you want them.
 waves:
@@ -39,7 +40,7 @@ waves:
 
 clean:
 	rm -rf tb/*/sim_build tb/*/results.xml tb/*/*.fst tb/*/*.vcd tb/*/__pycache__
-	rm -f tb/*/programs/*.elf tb/*/programs/*.bin tb/*/programs/*.dis tb/*/programs/*.data
+	rm -f tb/programs/*.elf tb/programs/*.bin tb/programs/*.dis tb/programs/*.data
 
 save:
 	@test -n "$(m)" || { echo "usage: make save m='what changed'"; exit 1; }
