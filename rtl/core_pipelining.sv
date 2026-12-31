@@ -23,6 +23,8 @@ module core_pipelining (
   logic [31:0] alu_a, alu_b, alu_result, rd_data;
   logic [31:0] next_pc, pc_plus4;
   logic        taken;
+  logic        flush;
+  logic [31:0] target_ex;
   
     // IF/ID pipeline register
   logic [31:0] pc_id, pc_plus4_id, instr_id;
@@ -35,7 +37,7 @@ module core_pipelining (
   end
 
   always_ff @(posedge clk) begin
-    if (rst) begin
+    if (rst || flush) begin
       valid_id <= 1'b0;          // reset: no real instruction in ID yet
     end else begin
       valid_id    <= 1'b1;       // we fetched a real instruction
@@ -89,7 +91,7 @@ module core_pipelining (
   logic [3:0]  alu_op_ex;
   
   always_ff @(posedge clk) begin
-    if (rst) begin
+    if (rst || flush) begin
       valid_ex <= 1'b0;
     end else begin
       valid_ex     <= valid_id;
@@ -206,16 +208,22 @@ end
   );
 
   pc_logic u_pc_logic (
-      .pc        (pc),
-      .imm       (imm),
+      .pc        (pc_ex),
+      .imm       (imm_ex),
       .alu_result(alu_result),
-      .branch    (branch),
+      .branch    (branch_ex),
       .taken    (taken),
-      .jump    (jump),
-      .jalr    (jalr),
-      .pc_plus4  (pc_plus4),
-      .next_pc   (next_pc)
+      .jump    (jump_ex),
+      .jalr    (jalr_ex),
+      /* verilator lint_off PINCONNECTEMPTY */
+      .pc_plus4  (),              // not used: IF makes its own
+      /* verilator lint_on PINCONNECTEMPTY */
+      .next_pc   (target_ex)
   );
+
+  assign pc_plus4 = pc + 32'd4;                                     // IF
+  assign flush    = valid_ex && (jump_ex || (branch_ex && taken));       // EX
+  assign next_pc  = flush ? target_ex : pc_plus4;
   
     // Commit log
   assign commit_valid   = valid_wb;           // 1 when not in reset
