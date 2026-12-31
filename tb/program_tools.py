@@ -53,8 +53,9 @@ def clear_registers_and_memory(dut):
         dut.u_dmem.mem[i].value = 0
 
 
-async def check_against_model(dut, program):
-    """The core and the reference model must agree after every instruction."""
+async def check_against_model(dut, program, count=None):
+    """The core and the reference model must agree after every instruction,
+    or only for the first `count` instructions."""
     dut.rst.value = 1
     cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
     await FallingEdge(dut.clk)
@@ -63,7 +64,7 @@ async def check_against_model(dut, program):
     await FallingEdge(dut.clk)
     dut.rst.value = 0
 
-    log = await collect_commits(dut)
+    log = await collect_commits(dut, count=count)
 
     model = new_model(program)
     for i, got in enumerate(log):
@@ -72,7 +73,7 @@ async def check_against_model(dut, program):
 
     # The model must also be at the jump to itself. Otherwise the core got stuck
     # early, and only the first part of the program was compared.
-    assert model.pc == log[-1].pc, (
+    assert count or model.pc == log[-1].pc, (
         f"{program}: the core stopped at {log[-1].pc:#x} after {len(log)} instructions, "
         f"but the model goes on to {model.pc:#x}")
 

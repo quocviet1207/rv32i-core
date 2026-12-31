@@ -6,7 +6,17 @@ given cycle, because a pipeline finishes instructions some cycles later.
 
 import cocotb
 
-from program_tools import PROGRAMS, check_against_model
+from program_tools import PROGRAMS, check_against_model, read_program
+
+
+@cocotb.test()
+async def test_spaced(dut):
+    """A program with no hazards. The first one to pass on the connected pipeline.
+
+    It stops before the jump at the end, because jumps need a flush.
+    """
+    code, _ = read_program("spaced")
+    await check_against_model(dut, "spaced", count=len(code) // 4 - 1)
 
 
 @cocotb.test()

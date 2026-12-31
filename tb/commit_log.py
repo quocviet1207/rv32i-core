@@ -33,9 +33,9 @@ def stored_bytes(instr, value):
     return value & ((1 << (8 * size)) - 1)
 
 
-async def collect_commits(dut, max_cycles=10000):
-    """Record commits until an instruction jumps to itself. Call it right after
-    releasing reset, on a falling clock edge."""
+async def collect_commits(dut, max_cycles=10000, count=None):
+    """Record commits until an instruction jumps to itself, or only the first
+    `count` commits. Call it right after releasing reset, on a falling clock edge."""
     log = []
     for _ in range(max_cycles):
         await ReadOnly()          # let the outputs settle
@@ -51,8 +51,11 @@ async def collect_commits(dut, max_cycles=10000):
                 mem_addr=int(dut.commit_mem_addr.value) if stored else None,
                 mem_data=stored_bytes(instr, int(dut.commit_mem_data.value)) if stored else None,
             ))
+            if len(log) == count:
+                await FallingEdge(dut.clk)
+                return log
             if len(log) > 1 and log[-1].pc == log[-2].pc:
                 await FallingEdge(dut.clk)
                 return log[:-1]
         await FallingEdge(dut.clk)
-    raise AssertionError(f"not finished after {max_cycles} cycles")
+    raise AssertionError(f"not finished after {max_cycles} cycles, {len(log)} instructions committed")

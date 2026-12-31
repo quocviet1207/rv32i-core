@@ -24,9 +24,9 @@ module core_pipelining (
   logic [31:0] next_pc, pc_plus4;
   logic        taken;
   
-  // IF/ID pipeline register
-logic [31:0] pc_id, pc_plus4_id, instr_id;
-logic        valid_id;
+    // IF/ID pipeline register
+  logic [31:0] pc_id, pc_plus4_id, instr_id;
+  logic        valid_id;
 
   // PC register
   always_ff @(posedge clk) begin
@@ -34,16 +34,16 @@ logic        valid_id;
     else     pc <= next_pc;
   end
 
-always_ff @(posedge clk) begin
-  if (rst) begin
-    valid_id <= 1'b0;          // reset: no real instruction in ID yet
-  end else begin
-    valid_id    <= 1'b1;       // we fetched a real instruction
-    pc_id       <= pc;         // its address
-    pc_plus4_id <= pc_plus4;   // its address + 4
-    instr_id    <= instr;      // the instruction itself
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      valid_id <= 1'b0;          // reset: no real instruction in ID yet
+    end else begin
+      valid_id    <= 1'b1;       // we fetched a real instruction
+      pc_id       <= pc;         // its address
+      pc_plus4_id <= pc_plus4;   // its address + 4
+      instr_id    <= instr;      // the instruction itself
+    end
   end
-end
 
   imem u_imem (
       .addr (pc),
@@ -80,41 +80,41 @@ end
       .imm  (imm)
   );
   
-  // ID/EX pipeline register
-logic [31:0] pc_ex, pc_plus4_ex, instr_ex;
-logic [31:0] rs1_data_ex, rs2_data_ex, imm_ex;
-logic        valid_ex, reg_write_ex, mem_write_ex, mem_read_ex;
-logic        branch_ex, jump_ex, jalr_ex, alu_src_ex;
-logic [1:0]  alu_a_sel_ex, wb_sel_ex;
-logic [3:0]  alu_op_ex;
-
-always_ff @(posedge clk) begin
-  if (rst) begin
-    valid_ex <= 1'b0;
-  end else begin
-    valid_ex     <= valid_id;
-
-    // made in IF: the _id copy
-    pc_ex        <= pc_id;
-    pc_plus4_ex  <= pc_plus4_id;
-    instr_ex     <= instr_id;
-
-    // made in ID: the plain name
-    rs1_data_ex  <= rs1_data;
-    rs2_data_ex  <= rs2_data;
-    imm_ex       <= imm;
-    alu_src_ex   <= alu_src;
-    alu_a_sel_ex <= alu_a_sel;
-    alu_op_ex    <= alu_op;
-    branch_ex    <= branch;
-    jump_ex      <= jump;
-    jalr_ex      <= jalr;
-    mem_read_ex  <= mem_read;
-    mem_write_ex <= mem_write;
-    reg_write_ex <= reg_write;
-    wb_sel_ex    <= wb_sel;
+    // ID/EX pipeline register
+  logic [31:0] pc_ex, pc_plus4_ex, instr_ex;
+  logic [31:0] rs1_data_ex, rs2_data_ex, imm_ex;
+  logic        valid_ex, reg_write_ex, mem_write_ex, mem_read_ex;
+  logic        branch_ex, jump_ex, jalr_ex, alu_src_ex;
+  logic [1:0]  alu_a_sel_ex, wb_sel_ex;
+  logic [3:0]  alu_op_ex;
+  
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      valid_ex <= 1'b0;
+    end else begin
+      valid_ex     <= valid_id;
+  
+      // made in IF: the _id copy
+      pc_ex        <= pc_id;
+      pc_plus4_ex  <= pc_plus4_id;
+      instr_ex     <= instr_id;
+  
+      // made in ID: the plain name
+      rs1_data_ex  <= rs1_data;
+      rs2_data_ex  <= rs2_data;
+      imm_ex       <= imm;
+      alu_src_ex   <= alu_src;
+      alu_a_sel_ex <= alu_a_sel;
+      alu_op_ex    <= alu_op;
+      branch_ex    <= branch;
+      jump_ex      <= jump;
+      jalr_ex      <= jalr;
+      mem_read_ex  <= mem_read;
+      mem_write_ex <= mem_write;
+      reg_write_ex <= reg_write;
+      wb_sel_ex    <= wb_sel;
+    end
   end
-end
 
     always_comb begin
     // ALU input a
@@ -142,6 +142,29 @@ end
       .result(alu_result)
   );
 
+    // EX/MEM pipeline register
+logic [31:0] pc_mem, pc_plus4_mem, instr_mem;
+logic [31:0] alu_result_mem, rs2_data_mem;
+logic        valid_mem, reg_write_mem, mem_read_mem, mem_write_mem;
+logic [1:0]  wb_sel_mem;
+
+always_ff @(posedge clk) begin
+  if (rst) begin
+    valid_mem <= 1'b0;
+  end else begin
+    valid_mem      <= valid_ex;
+    pc_mem         <= pc_ex;
+    pc_plus4_mem   <= pc_plus4_ex;
+    instr_mem      <= instr_ex;
+    alu_result_mem <= alu_result;    
+    rs2_data_mem   <= rs2_data_ex;
+    reg_write_mem  <= reg_write_ex;
+    mem_read_mem   <= mem_read_ex;
+    mem_write_mem  <= mem_write_ex;
+    wb_sel_mem     <= wb_sel_ex;
+  end
+end
+
   dmem u_dmem (
       .clk      (clk),
       .mem_read (mem_read),
@@ -151,6 +174,29 @@ end
       .wr_data  (rs2_data),
       .rd_data  (rd_data)
   );
+
+    // MEM/WB pipeline register
+logic [31:0] pc_wb, pc_plus4_wb, instr_wb;
+logic [31:0] alu_result_wb, rs2_data_wb, rd_data_wb;
+logic        valid_wb, reg_write_wb, mem_write_wb;
+logic [1:0]  wb_sel_wb;
+
+always_ff @(posedge clk) begin
+  if (rst) begin
+    valid_wb <= 1'b0;
+  end else begin
+    valid_wb      <= valid_mem;
+    pc_wb         <= pc_mem;
+    pc_plus4_wb   <= pc_plus4_mem;
+    instr_wb      <= instr_mem;
+    alu_result_wb <= alu_result_mem;
+    rs2_data_wb   <= rs2_data_mem;
+    rd_data_wb    <= rd_data;
+    reg_write_wb  <= reg_write_mem;
+    mem_write_wb  <= mem_write_mem;
+    wb_sel_wb     <= wb_sel_mem;
+  end
+end
 
   branch_cmp u_branch_cmp (
       .rs1_data(rs1_data),
