@@ -51,7 +51,7 @@ module core_pipelining (
   );
   
       decoder u_decoder (
-      .instr    (instr),
+      .instr    (instr_id),
       .reg_write(reg_write),
       .alu_src  (alu_src),
       .alu_a_sel(alu_a_sel),
@@ -66,17 +66,17 @@ module core_pipelining (
 
   regfile u_regfile (
       .clk     (clk),
-      .wr_en   (reg_write),     
-      .rs1_addr(instr[19:15]),
-      .rs2_addr(instr[24:20]),
-      .wr_addr (instr[11:7]),
+      .wr_en   (reg_write_wb && valid_wb),     
+      .rs1_addr(instr_id[19:15]),
+      .rs2_addr(instr_id[24:20]),
+      .wr_addr (instr_wb[11:7]),
       .wr_data (wb_data),
       .rs1_data(rs1_data),
       .rs2_data(rs2_data)
   );
 
     immgen u_immgen (
-      .instr(instr),
+      .instr(instr_id),
       .imm  (imm)
   );
   
@@ -118,25 +118,25 @@ module core_pipelining (
 
     always_comb begin
     // ALU input a
-    case (alu_a_sel)
-      2'd1:    alu_a = pc;       // auipc
+    case (alu_a_sel_ex)
+      2'd1:    alu_a = pc_ex;       // auipc
       2'd2:    alu_a = 0;       // lui
-      default: alu_a = rs1_data;
+      default: alu_a = rs1_data_ex;
     endcase
 
     // ALU input b
-    alu_b = alu_src ? imm : rs2_data;
+    alu_b = alu_src_ex ? imm_ex : rs2_data_ex;
 
     // Value saved in rd
-    case (wb_sel)
-      2'd1:    wb_data = rd_data;           // loads
-      2'd2:    wb_data = pc_plus4;     // jal, jalr
-      default: wb_data = alu_result;           // everything else
+    case (wb_sel_wb)
+      2'd1:    wb_data = rd_data_wb;           // loads
+      2'd2:    wb_data = pc_plus4_wb;     // jal, jalr
+      default: wb_data = alu_result_wb;           // everything else
     endcase
   end
   
     alu u_alu (
-      .op    (alu_op),
+      .op    (alu_op_ex),
       .a     (alu_a),
       .b     (alu_b),
       .result(alu_result)
@@ -167,11 +167,11 @@ end
 
   dmem u_dmem (
       .clk      (clk),
-      .mem_read (mem_read),
-      .mem_write(mem_write),
-      .funct3   (instr[14:12]),
-      .addr     (alu_result),
-      .wr_data  (rs2_data),
+      .mem_read (mem_read_mem),
+      .mem_write(mem_write_mem && valid_mem),
+      .funct3   (instr_mem[14:12]),
+      .addr     (alu_result_mem),
+      .wr_data  (rs2_data_mem),
       .rd_data  (rd_data)
   );
 
@@ -199,9 +199,9 @@ always_ff @(posedge clk) begin
 end
 
   branch_cmp u_branch_cmp (
-      .rs1_data(rs1_data),
-      .rs2_data(rs2_data),
-      .funct3  (instr[14:12]),
+      .rs1_data(rs1_data_ex),
+      .rs2_data(rs2_data_ex),
+      .funct3  (instr_ex[14:12]),
       .taken   (taken)
   );
 
@@ -218,15 +218,15 @@ end
   );
   
     // Commit log
-  assign commit_valid   = !rst;           // 1 when not in reset
-  assign commit_pc      = pc;
-  assign commit_instr   = instr;
-  assign commit_rd_we   = reg_write && (instr[11:7] != 5'd0);
-  assign commit_rd_addr = instr[11:7];
+  assign commit_valid   = valid_wb;           // 1 when not in reset
+  assign commit_pc      = pc_wb;
+  assign commit_instr   = instr_wb;
+  assign commit_rd_we   = reg_write_wb && (instr_wb[11:7] != 5'd0);
+  assign commit_rd_addr = instr_wb[11:7];
   assign commit_rd_data = wb_data;
 	
 	
-  assign commit_mem_we   = mem_write;
-  assign commit_mem_addr = alu_result;
-  assign commit_mem_data = rs2_data;
+  assign commit_mem_we   = mem_write_wb;
+  assign commit_mem_addr = alu_result_wb;
+  assign commit_mem_data = rs2_data_wb;
 endmodule
