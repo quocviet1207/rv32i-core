@@ -288,6 +288,12 @@ async def test_against_model(dut, program):
         want = model.step()
         assert got == want, f"{program}, instruction {i}:\n  core:  {got}\n  model: {want}"
 
+    # The model must also be at the jump to itself. Otherwise the core got stuck
+    # early, and only the first part of the program was compared.
+    assert model.pc == log[-1].pc, (
+        f"{program}: the core stopped at {log[-1].pc:#x} after {len(log)} instructions, "
+        f"but the model goes on to {model.pc:#x}")
+
     # The log shows what the core sends to the memory. Comparing the whole memory
     # at the end checks that the memory saved it correctly.
     for i in range(1024):
