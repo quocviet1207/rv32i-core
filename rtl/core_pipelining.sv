@@ -77,6 +77,18 @@ module core_pipelining (
       .rs2_data(rs2_data)
   );
 
+    // Forward from WB to ID
+  logic [31:0] rs1_id, rs2_id;
+
+  always_comb begin
+    rs1_id = rs1_data;          // normally: the value from the register file
+    rs2_id = rs2_data;
+    if (reg_write_wb && valid_wb && instr_wb[11:7] != 5'd0) begin
+      if (instr_wb[11:7] == instr_id[19:15]) rs1_id = wb_data;;
+      if (instr_wb[11:7] == instr_id[24:20]) rs2_id = wb_data;;
+    end
+  end
+  
     immgen u_immgen (
       .instr(instr_id),
       .imm  (imm)
@@ -102,8 +114,8 @@ module core_pipelining (
       instr_ex     <= instr_id;
   
       // made in ID: the plain name
-      rs1_data_ex  <= rs1_data;
-      rs2_data_ex  <= rs2_data;
+      rs1_data_ex  <= rs1_id;
+      rs2_data_ex  <= rs2_id;
       imm_ex       <= imm;
       alu_src_ex   <= alu_src;
       alu_a_sel_ex <= alu_a_sel;
