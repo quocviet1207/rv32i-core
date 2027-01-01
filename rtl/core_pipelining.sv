@@ -25,6 +25,8 @@ module core_pipelining (
   logic        taken;
   logic        flush;
   logic [31:0] target_ex;
+  logic [31:0] rs1_fwd, rs2_fwd;
+  logic        mem_has_rd, wb_has_rd;
   
     // IF/ID pipeline register
   logic [31:0] pc_id, pc_plus4_id, instr_id;
@@ -135,11 +137,11 @@ module core_pipelining (
     case (alu_a_sel_ex)
       2'd1:    alu_a = pc_ex;       // auipc
       2'd2:    alu_a = 0;       // lui
-      default: alu_a = rs1_data_ex;
+      default: alu_a = rs1_fwd;
     endcase
 
     // ALU input b
-    alu_b = alu_src_ex ? imm_ex : rs2_data_ex;
+    alu_b = alu_src_ex ? imm_ex : rs2_fwd;
 
     // Value saved in rd
     case (wb_sel_wb)
@@ -171,7 +173,7 @@ always_ff @(posedge clk) begin
     pc_plus4_mem   <= pc_plus4_ex;
     instr_mem      <= instr_ex;
     alu_result_mem <= alu_result;    
-    rs2_data_mem   <= rs2_data_ex;
+    rs2_data_mem   <= rs2_fwd;
     reg_write_mem  <= reg_write_ex;
     mem_read_mem   <= mem_read_ex;
     mem_write_mem  <= mem_write_ex;
@@ -212,9 +214,23 @@ always_ff @(posedge clk) begin
   end
 end
 
+  // Forward from MEM or WB to EX
+  assign mem_has_rd = reg_write_mem && valid_mem && (instr_mem[11:7] != 5'd0);
+  assign wb_has_rd  = reg_write_wb && valid_wb && (instr_wb[11:7] != 5'd0);
+
+  always_comb begin
+    if      (mem_has_rd && instr_mem[11:7] == instr_ex[19:15]) rs1_fwd = alu_result_mem;
+    else if (wb_has_rd  && instr_wb[11:7]  == instr_ex[19:15])            rs1_fwd = wb_data;
+    else                                                       rs1_fwd = rs1_data_ex;
+
+    if      (mem_has_rd && instr_mem[11:7] == instr_ex[24:20]) rs2_fwd = alu_result_mem;
+    else if (wb_has_rd  && instr_wb[11:7]  == instr_ex[24:20]) rs2_fwd = wb_data;
+    else                         rs2_fwd = rs2_data_ex;
+  end
+
   branch_cmp u_branch_cmp (
-      .rs1_data(rs1_data_ex),
-      .rs2_data(rs2_data_ex),
+      .rs1_data(rs1_fwd),
+      .rs2_data(rs2_fwd),
       .funct3  (instr_ex[14:12]),
       .taken   (taken)
   );
