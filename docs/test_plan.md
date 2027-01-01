@@ -122,6 +122,19 @@ The single-cycle core runs all of these. The pipelining core runs T5 and T9. Pro
 | T8 | Compiled C | Function calls, stack, globals, compiler-made instruction sequences | programs/sort.c: bubble sort of 6 signed numbers | Sorted array, number of swaps, stack pointer restored; T5 also checks every instruction | test_sort |
 | T9 | Random programs | Hazards and instruction sequences nobody thought of | tb/random_program.py: 100 programs with fixed seeds, about 190 instructions each. `make random` runs new seeds. Most sources were just written, to hit forwarding and stalls | Same as T5 | test_random_programs |
 
+### Coverage of the pipelining core
+
+`make coverage` runs the directed programs and 500 random programs (seeds 1 to 500). Measured on 2027-01-01.
+
+| | Directed | Random | Total |
+|---|---|---|---|
+| Functional coverage (126 bins) | 117 | 121 | 125 (99.2%) |
+| RTL line coverage | | | 116 of 120 (96.7%) |
+
+- Functional bins are listed in tb/core_pipelining/pipeline_coverage.py: instructions, forwarding paths by use, load-use stalls, branches, flushes, and memory access sizes and positions.
+- Hole: WB to ID forwarding into jalr.
+- RTL lines never run: the default cases in alu.sv and dmem.sv, which legal instructions cannot reach, and the "no program given" message in imem.sv.
+
 ### Injected bugs: random programs against directed programs
 
 Each bug was put into a copy of the pipelining core. "Directed" counts how many of the 8 directed tests failed.
