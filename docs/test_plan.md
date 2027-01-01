@@ -108,7 +108,7 @@ Addresses are aligned: multiples of 2 for halfwords, multiples of 4 for words.
 
 ## Cores
 
-The single-cycle core runs all of these. The pipelining core runs T5 and T9. Programs are in tb/programs/.
+The single-cycle core runs all of these. The pipelining core runs T5, T9 and T10. Programs are in tb/programs/.
 
 | ID | Feature | What could go wrong | Stimulus | Checker | Test |
 |----|---------|---------------------|----------|---------|------|
@@ -121,6 +121,14 @@ The single-cycle core runs all of these. The pipelining core runs T5 and T9. Pro
 | T7 | Instruction coverage | An instruction that no program uses | Every program in programs/ | All 37 instructions used at least once | test_programs_use_all_instructions |
 | T8 | Compiled C | Function calls, stack, globals, compiler-made instruction sequences | programs/sort.c: bubble sort of 6 signed numbers | Sorted array, number of swaps, stack pointer restored; T5 also checks every instruction | test_sort |
 | T9 | Random programs | Hazards and instruction sequences nobody thought of | tb/random_program.py: 100 programs with fixed seeds, about 190 instructions each. `make random` runs new seeds. Most sources were just written, to hit forwarding and stalls | Same as T5 | test_random_programs |
+| T10 | Official RISC-V tests (rv32ui) | We misread the spec, so the core and our model are wrong in the same way | 41 of the 43 tests in riscv-software-src/riscv-tests, version 7cd98fb. Run with `make riscv-tests` | The tests check themselves with values written by the RISC-V authors; also the same as T5 | test_official |
+
+Two official tests are not run:
+
+- **fence_i** changes its own code. This core cannot write to its instruction memory, and fence.i is an extension (Zifencei), not part of RV32I.
+- **ma_data** uses addresses that are not aligned, which this core does not support.
+
+The official test files are not changed. Only the start and end of a test are ours (tb/riscv_tests/riscv_test.h), because the usual ones need CSRs and ecall. `fence` runs as an instruction that does nothing.
 
 ### Coverage of the pipelining core
 
@@ -153,6 +161,30 @@ Each bug was put into a copy of the pipelining core. "Directed" counts how many 
 | jalr does not clear bit 0 of the target | missed | caught |
 | sltu compares as signed | 1 | caught |
 | lhu sign-extends | 2 | caught |
+
+### Injected bugs: the official tests
+
+The 12 bugs above and 3 more, judged only by the official tests' own result, without our model. 13 of 15 were caught.
+
+| Mutant | Official tests that failed (of 41) |
+|--------|------------------------------------|
+| MEM forwards from a bubble (valid_mem missing) | 14 |
+| WB forwards from a bubble (valid_wb missing) | 1 |
+| WB forwards x0 to EX | 16 |
+| WB forwards x0 to ID | 2 |
+| WB forwards to ID from an instruction that writes no register | missed |
+| Stall ignores rs1 | 6 |
+| Flush does not clear ID/EX | 41 |
+| Flush from a bubble (valid_ex missing) | 41 |
+| jal and jalr save the ALU result instead of PC + 4 | 3 |
+| jalr does not clear bit 0 of the target | missed |
+| sltu compares as signed | 2 |
+| lhu sign-extends | 1 |
+| No WB to ID forwarding of rs1 into jalr | 1 (jalr) |
+| No load-use stall | 6 |
+| WB checked before MEM when forwarding rs1 | 22 |
+
+Random programs catch both missed bugs.
 
 ## Reference model
 

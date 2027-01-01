@@ -14,6 +14,7 @@ The single-cycle version runs all 37 supported RV32I instructions, including com
     source .venv/bin/activate
     make check
     make test M=counter
+    make riscv-tests      # the official RISC-V tests, on both cores
 
 ## Layout
 
@@ -24,6 +25,7 @@ The single-cycle version runs all 37 supported RV32I instructions, including com
 | rtl/ (other files) | Modules that both cores use |
 | tb/ | cocotb tests, one directory per module |
 | tb/programs/ | Assembly and C programs that run on both cores |
+| tb/riscv_tests/ | Runs the official RISC-V tests (rv32ui): 41 of 43, [two do not apply](docs/test_plan.md) |
 | fpga/ | Tang Nano 20K build |
 | docs/ | [Design](docs/design.md), [test plan](docs/test_plan.md) and [bug log](docs/bug_log.md) |
 

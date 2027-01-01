@@ -7,11 +7,12 @@ SIM   ?= verilator
 WAVES ?= 0
 TESTS := $(notdir $(patsubst %/Makefile,%,$(wildcard tb/*/Makefile)))
 
-.PHONY: help check test test-all random coverage lint waves clean save
+.PHONY: help check test test-all random riscv-tests coverage lint waves clean save
 help:
 	@echo "make check             verify every tool is installed"
 	@echo "make test M=counter    run one module's tests (SIM=icarus, WAVES=1 optional)"
 	@echo "make random M=core_pipelining   run new random programs (N=500 SEED=1 optional)"
+	@echo "make riscv-tests       run the official RISC-V tests on both cores (M=core_pipelining: only one)"
 	@echo "make coverage          what the pipelining core's tests reach (N=500 optional)"
 	@echo "make test-all          run every module's tests"
 	@echo "make lint              strict Verilator lint on all RTL"
@@ -33,6 +34,13 @@ N ?= 500
 random: SEED ?= $(shell date +%s)
 random:
 	SEED=$(SEED) N=$(N) $(MAKE) -C tb/$(M) sim SIM=$(SIM) WAVES=$(WAVES) COCOTB_TEST_FILTER=random_programs
+
+# The official RISC-V tests. The first run downloads them (see scripts/get_riscv_tests.sh).
+CORES := core_single_cycle core_pipelining
+riscv-tests:
+	bash scripts/get_riscv_tests.sh
+	@set -e; for c in $(if $(filter command line,$(origin M)),$(M),$(CORES)); do \
+	  $(MAKE) -C tb/$$c sim SIM=$(SIM) WAVES=$(WAVES) RISCV_TESTS=1; done
 
 # Functional coverage: see tb/core_pipelining/pipeline_coverage.py.
 # Code coverage: the annotated RTL is in sim_build/rtl_coverage. Lines that start
@@ -59,6 +67,7 @@ waves:
 clean:
 	rm -rf tb/*/sim_build tb/*/results.xml tb/*/*.fst tb/*/*.vcd tb/*/coverage.dat tb/*/__pycache__
 	rm -f tb/programs/*.elf tb/programs/*.bin tb/programs/*.dis tb/programs/*.data
+	rm -rf tb/riscv_tests/build
 
 save:
 	@test -n "$(m)" || { echo "usage: make save m='what changed'"; exit 1; }

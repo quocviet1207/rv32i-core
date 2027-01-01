@@ -5,6 +5,8 @@ results.xml
 *.vcd
 *.fst
 coverage.dat
+tb/riscv_tests/src/
+tb/riscv_tests/build/
 *.o
 *.elf
 *.bin

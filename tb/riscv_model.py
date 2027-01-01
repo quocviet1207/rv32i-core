@@ -19,6 +19,7 @@ AUIPC  = 0b0010111
 JAL    = 0b1101111
 JALR   = 0b1100111
 BRANCH = 0b1100011       # beq, bne, blt, bge, bltu, bgeu
+FENCE  = 0b0001111       # fence
 
 
 def sign_extend(value, bits):
@@ -190,6 +191,9 @@ class RiscvModel:
         elif opcode == BRANCH:
             if branch_taken(funct3, a, b):
                 next_pc = pc + imm_b(instr)
+
+        elif opcode == FENCE:
+            pass                         # one core with simple memories: nothing to wait for
 
         else:
             raise NotImplementedError(f"pc={pc:#x}: opcode {opcode:07b} is not in the model yet")
