@@ -108,7 +108,7 @@ Addresses are aligned: multiples of 2 for halfwords, multiples of 4 for words.
 
 ## Cores
 
-The single-cycle core runs all of these. The pipelining core runs T5. Programs are in tb/programs/.
+The single-cycle core runs all of these. The pipelining core runs T5 and T9. Programs are in tb/programs/.
 
 | ID | Feature | What could go wrong | Stimulus | Checker | Test |
 |----|---------|---------------------|----------|---------|------|
@@ -120,6 +120,26 @@ The single-cycle core runs all of these. The pipelining core runs T5. Programs a
 | T6 | The 23 instructions not used by T1 to T3 | Signed and unsigned swapped, wrong shift, wrong halfword or byte, wrong branch decision | programs/all_ops.S: x1 = -20, x2 = 5 | 21 register values and one stored word, worked out by hand | test_all_ops |
 | T7 | Instruction coverage | An instruction that no program uses | Every program in programs/ | All 37 instructions used at least once | test_programs_use_all_instructions |
 | T8 | Compiled C | Function calls, stack, globals, compiler-made instruction sequences | programs/sort.c: bubble sort of 6 signed numbers | Sorted array, number of swaps, stack pointer restored; T5 also checks every instruction | test_sort |
+| T9 | Random programs | Hazards and instruction sequences nobody thought of | tb/random_program.py: 100 programs with fixed seeds, about 190 instructions each. `make random` runs new seeds. Most sources were just written, to hit forwarding and stalls | Same as T5 | test_random_programs |
+
+### Injected bugs: random programs against directed programs
+
+Each bug was put into a copy of the pipelining core. "Directed" counts how many of the 8 directed tests failed.
+
+| Mutant | Directed | Random (100 seeds) |
+|--------|----------|--------------------|
+| MEM forwards from a bubble (valid_mem missing) | 3 | caught |
+| WB forwards from a bubble (valid_wb missing) | 1 | caught |
+| WB forwards x0 to EX | 1 | caught |
+| WB forwards x0 to ID | 2 | caught |
+| WB forwards to ID from an instruction that writes no register | 1 | caught |
+| Stall ignores rs1 | 2 | caught |
+| Flush does not clear ID/EX | 7 | caught |
+| Flush from a bubble (valid_ex missing) | 7 | caught |
+| jal and jalr save the ALU result instead of PC + 4 | 3 | caught |
+| jalr does not clear bit 0 of the target | missed | caught |
+| sltu compares as signed | 1 | caught |
+| lhu sign-extends | 2 | caught |
 
 ## Reference model
 

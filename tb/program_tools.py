@@ -4,13 +4,16 @@ Shared by both cores. The instance names in the core must be u_imem, u_regfile
 and u_dmem.
 """
 
+import os
+import subprocess
 from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge
 
-from commit_log import collect_commits
+from commit_log import NotFinished, collect_commits
+from random_program import random_program
 from riscv_model import RiscvModel
 
 PROGRAM_DIR = Path(__file__).parent / "programs"
@@ -29,8 +32,12 @@ def read_program(name):
 
 
 def load_program(dut, name):
-    """Write a program into the core's memories, one word at a time."""
-    code, data = read_program(name)
+    """Write a program from programs/ into the core's memories."""
+    load_code(dut, *read_program(name))
+
+
+def load_code(dut, code, data=b""):
+    """Write machine code and data into the core's memories, one word at a time."""
     for i in range(0, len(code), 4):
         dut.u_imem.mem[i // 4].value = int.from_bytes(code[i : i + 4], "little")
     for i in range(0, len(data), 4):
@@ -56,20 +63,35 @@ def clear_registers_and_memory(dut):
 async def check_against_model(dut, program, count=None):
     """The core and the reference model must agree after every instruction,
     or only for the first `count` instructions."""
-    dut.rst.value = 1
     cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
+    code, data = read_program(program)
+    length = await run_and_compare(dut, program, code, data, new_model(program), count)
+    dut._log.info(f"{program}: {length} instructions match the model")
+
+
+async def run_and_compare(dut, program, code, data, model, count=None):
+    """Reset the core, run the code, and compare it with the model. The clock must
+    be running. Returns the number of instructions."""
+    dut.rst.value = 1
     await FallingEdge(dut.clk)
     clear_registers_and_memory(dut)
-    load_program(dut, program)
+    load_code(dut, code, data)
     await FallingEdge(dut.clk)
     dut.rst.value = 0
 
-    log = await collect_commits(dut, count=count)
+    not_finished = None
+    try:
+        log = await collect_commits(dut, count=count)
+    except NotFinished as error:
+        not_finished = error          # first look for the instruction that went wrong
+        log = error.log
 
-    model = new_model(program)
     for i, got in enumerate(log):
         want = model.step()
         assert got == want, f"{program}, instruction {i}:\n  core:  {got}\n  model: {want}"
+
+    if not_finished:
+        raise not_finished
 
     # The model must also be at the jump to itself. Otherwise the core got stuck
     # early, and only the first part of the program was compared.
@@ -84,4 +106,39 @@ async def check_against_model(dut, program, count=None):
         want = int.from_bytes(model.mem[4 * i : 4 * i + 4], "little")
         assert got == want, f"{program}, memory address {4 * i}: core {got:#010x}, model {want:#010x}"
 
-    dut._log.info(f"{program}: {len(log)} instructions match the model")
+    return len(log)
+
+
+async def check_random_programs(dut):
+    """Run many random programs. Each one has its own seed.
+
+    SEED is the first seed and N is the number of programs: see `make random`.
+    """
+    first = int(os.environ.get("SEED") or 1)
+    number = int(os.environ.get("N") or 100)
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
+
+    total = 0
+    for seed in range(first, first + number):
+        code = random_program(seed)
+        try:
+            total += await run_and_compare(dut, f"seed {seed}", code, b"", RiscvModel(code))
+        except AssertionError as error:
+            listing = save_listing(f"random_{seed}", code)
+            raise AssertionError(
+                f"{error}\n"
+                f"The program: {listing}\n"
+                f"Run only this seed: make random M={dut._name} SEED={seed} N=1") from None
+    dut._log.info(f"seeds {first} to {first + number - 1}: {number} random programs, "
+                  f"{total} instructions match the model")
+
+
+def save_listing(name, code):
+    """Save machine code as readable assembly, next to the build output."""
+    binary = Path("sim_build") / f"{name}.bin"
+    binary.write_bytes(code)
+    listing = binary.with_suffix(".dis")
+    with listing.open("w") as file:
+        subprocess.run(["riscv64-unknown-elf-objdump", "-D", "-b", "binary", "-m", "riscv:rv32",
+                        "-M", "no-aliases,numeric", str(binary)], stdout=file, check=True)
+    return listing.resolve()

@@ -13,6 +13,7 @@ from program_tools import (
     DATA_START,
     PROGRAMS,
     check_against_model,
+    check_random_programs,
     clear_registers_and_memory,
     load_program,
     new_model,
@@ -238,6 +239,13 @@ async def test_sort(dut):
 async def test_against_model(dut, program):
     """The core and the reference model must agree after every instruction."""
     await check_against_model(dut, program)
+
+
+@cocotb.test()
+async def test_random_programs(dut):
+    """Random programs must match the model too. Always the same 100 seeds, unless
+    it is started with `make random`."""
+    await check_random_programs(dut)
 
 
 def instruction_kind(instr):

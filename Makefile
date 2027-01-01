@@ -7,10 +7,11 @@ SIM   ?= verilator
 WAVES ?= 0
 TESTS := $(notdir $(patsubst %/Makefile,%,$(wildcard tb/*/Makefile)))
 
-.PHONY: help check test test-all lint waves clean save
+.PHONY: help check test test-all random lint waves clean save
 help:
 	@echo "make check             verify every tool is installed"
 	@echo "make test M=counter    run one module's tests (SIM=icarus, WAVES=1 optional)"
+	@echo "make random M=core_pipelining   run new random programs (N=500 SEED=1 optional)"
 	@echo "make test-all          run every module's tests"
 	@echo "make lint              strict Verilator lint on all RTL"
 	@echo "make waves M=counter   run with waves and open GTKWave (Verilator)"
@@ -25,6 +26,12 @@ test:
 
 test-all:
 	@set -e; for t in $(TESTS); do $(MAKE) test M=$$t; done
+
+# New random programs on a core: different seeds every time, unless SEED is given.
+N ?= 500
+random: SEED ?= $(shell date +%s)
+random:
+	SEED=$(SEED) N=$(N) $(MAKE) -C tb/$(M) sim SIM=$(SIM) WAVES=$(WAVES) COCOTB_TEST_FILTER=random_programs
 
 # Checks every file, even after one has warnings.
 lint:

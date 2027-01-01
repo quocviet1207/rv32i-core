@@ -6,7 +6,7 @@ given cycle, because a pipeline finishes instructions some cycles later.
 
 import cocotb
 
-from program_tools import PROGRAMS, check_against_model, read_program
+from program_tools import PROGRAMS, check_against_model, check_random_programs, read_program
 
 
 @cocotb.test()
@@ -24,3 +24,10 @@ async def test_spaced(dut):
 async def test_against_model(dut, program):
     """The core and the reference model must agree after every instruction."""
     await check_against_model(dut, program)
+
+
+@cocotb.test()
+async def test_random_programs(dut):
+    """Random programs must match the model too. Always the same 100 seeds, unless
+    it is started with `make random`."""
+    await check_random_programs(dut)

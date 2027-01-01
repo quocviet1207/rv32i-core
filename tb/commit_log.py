@@ -9,6 +9,14 @@ from dataclasses import dataclass
 from cocotb.triggers import FallingEdge, ReadOnly
 
 
+class NotFinished(AssertionError):
+    """The program never reached its end. `log` holds what was committed."""
+
+    def __init__(self, message, log):
+        super().__init__(message)
+        self.log = log
+
+
 @dataclass
 class Commit:
     pc: int
@@ -58,4 +66,4 @@ async def collect_commits(dut, max_cycles=10000, count=None):
                 await FallingEdge(dut.clk)
                 return log[:-1]
         await FallingEdge(dut.clk)
-    raise AssertionError(f"not finished after {max_cycles} cycles, {len(log)} instructions committed")
+    raise NotFinished(f"not finished after {max_cycles} cycles, {len(log)} instructions committed", log)
