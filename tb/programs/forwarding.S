@@ -46,5 +46,15 @@
         addi  x18, x0, 99       # must be skipped
 same:
         addi  x19, x0, 1
+
+        # Part 9: a jump to an address made 3 instructions earlier (writer in WB,
+        # jalr in ID).
+        la    x20, target       # auipc, then addi: the addi is the writer
+        nop
+        nop
+        jalr  x21, 0(x20)       # jump to target
+        addi  x22, x0, 99       # must be skipped
+target:
+        addi  x23, x0, 1
 done:
         jal   x0, done          # jump to itself: the program is finished

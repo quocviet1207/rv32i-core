@@ -128,11 +128,11 @@ The single-cycle core runs all of these. The pipelining core runs T5 and T9. Pro
 
 | | Directed | Random | Total |
 |---|---|---|---|
-| Functional coverage (126 bins) | 117 | 121 | 125 (99.2%) |
+| Functional coverage (126 bins) | 118 | 121 | 126 (100%) |
 | RTL line coverage | | | 116 of 120 (96.7%) |
 
 - Functional bins are listed in tb/core_pipelining/pipeline_coverage.py: instructions, forwarding paths by use, load-use stalls, branches, flushes, and memory access sizes and positions.
-- Hole: WB to ID forwarding into jalr.
+- The first run reached 125 bins. The hole was WB to ID forwarding into jalr, closed by part 9 of forwarding.S.
 - RTL lines never run: the default cases in alu.sv and dmem.sv, which legal instructions cannot reach, and the "no program given" message in imem.sv.
 
 ### Injected bugs: random programs against directed programs
