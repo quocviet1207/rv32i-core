@@ -24,6 +24,7 @@ module core_pipelining (
   logic [31:0] next_pc, pc_plus4;
   logic        taken;
   logic        flush;
+  logic        stall;
   logic [31:0] target_ex;
   logic [31:0] rs1_fwd, rs2_fwd;
   logic        mem_has_rd, wb_has_rd;
@@ -35,13 +36,13 @@ module core_pipelining (
   // PC register
   always_ff @(posedge clk) begin
     if (rst) pc <= 32'd0;
-    else     pc <= next_pc;
+    else if (!stall)    pc <= next_pc;
   end
 
   always_ff @(posedge clk) begin
     if (rst || flush) begin
       valid_id <= 1'b0;          // reset: no real instruction in ID yet
-    end else begin
+    end else if (!stall) begin
       valid_id    <= 1'b1;       // we fetched a real instruction
       pc_id       <= pc;         // its address
       pc_plus4_id <= pc_plus4;   // its address + 4
@@ -105,7 +106,7 @@ module core_pipelining (
   logic [3:0]  alu_op_ex;
   
   always_ff @(posedge clk) begin
-    if (rst || flush) begin
+    if (rst || flush || stall) begin
       valid_ex <= 1'b0;
     end else begin
       valid_ex     <= valid_id;
@@ -213,6 +214,10 @@ always_ff @(posedge clk) begin
     wb_sel_wb     <= wb_sel_mem;
   end
 end
+
+    // Load-use: the load in EX writes a register that ID needs
+  assign stall = valid_ex && mem_read_ex && (instr_ex[11:7] != 5'd0)
+              && ((instr_ex[11:7] == instr_id[19:15]) || (instr_ex[11:7] == instr_id[24:20]));
 
   // Forward from MEM or WB to EX
   assign mem_has_rd = reg_write_mem && valid_mem && (instr_mem[11:7] != 5'd0);
